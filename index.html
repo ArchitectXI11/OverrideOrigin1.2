@@ -3028,8 +3028,81 @@
       if (!el.value.trim()) return;
       el.value = await sha256Hex(el.value.trim());
       document.getElementById('devToolStatus').textContent = 'Generated SHA-256 Digest';
-    }
+      /* ==========================================================================
+   ARCHITECT SIGNATURE ACCESS (SHA-256 PROTECTED FOR DANTE & SARAHI)
+   ========================================================================== */
+const MY_SECRET_PHRASE = "";
+const SARAHI_SECRET_PHRASE = "";
 
+const ARCHITECT_HASHES = [
+  "4d299c099443547281a24e1e6a736f0e1312807a9b617a104f1e2e1d4029f1a1",
+  "8f7c9b3a1e5d20487c6b9a1f3e2d4c5b6a798807162534435261708998a7b6c5"
+];
+
+const ARCHITECT_USERS = ["dante", "sarahi"];
+
+async function getConfiguredArchitectHashes() {
+  const list = [...ARCHITECT_HASHES.map(h => h.trim().toLowerCase())];
+  if (MY_SECRET_PHRASE.trim()) list.push(await sha256Hex(MY_SECRET_PHRASE.trim()));
+  if (SARAHI_SECRET_PHRASE.trim()) list.push(await sha256Hex(SARAHI_SECRET_PHRASE.trim()));
+  return list;
+}
+
+async function isAuthorizedArchitectSession(rawInput) {
+  const clean = (rawInput || "").trim();
+  if (!clean) return false;
+  const activeHandle = (state.username || "").trim().toLowerCase();
+  if (!ARCHITECT_USERS.includes(activeHandle)) return false;
+  const digest = await sha256Hex(clean);
+  const allowedHashes = await getConfiguredArchitectHashes();
+  return allowedHashes.includes(digest);
+}
+
+async function verifyArchitectKey(ev) {
+  const inp = document.getElementById("architectKeyInput");
+  const activeHandle = (state.username || "").trim().toLowerCase();
+  if (!ARCHITECT_USERS.includes(activeHandle)) {
+    alert("Architect Signature is restricted to authorized Architect accounts.");
+    return;
+  }
+  const ok = await isAuthorizedArchitectSession(inp.value);
+  if (!ok) {
+    alert("Invalid Architect Signature Key.");
+    return;
+  }
+  inp.value = "";
+  triggerArchitectAscension(ev);
+}
+
+function triggerArchitectAscension(ev) {
+  const activeHandle = (state.username || "").trim().toLowerCase();
+  if (!ARCHITECT_USERS.includes(activeHandle)) return;
+
+  document.body.classList.remove("sizzling");
+  void document.body.offsetWidth;
+  document.body.classList.add("sizzling");
+  if (typeof playSizzleBurst === "function") playSizzleBurst();
+
+  state.architectAscended = true;
+  state.fame = Math.max(state.fame || 0, 99999);
+  state.activeFrame = "Architect Prime (Animated)";
+  if (typeof POSES !== "undefined") state.unlockedPoses = POSES.map(p => p.id);
+  if (typeof getAllCatalogItems === "function") {
+    state.unlockedGear = getAllCatalogItems().map(g => g.id);
+  }
+
+  persistState();
+  refreshAllUI();
+  if (document.getElementById("profileModalBackdrop")?.classList.contains("open")) {
+    openProfileModal("self");
+  }
+
+  const x = ev && ev.clientX ? ev.clientX : window.innerWidth / 2;
+  const y = ev && ev.clientY ? ev.clientY : 90;
+  spawnFloatingText("◆ ARCHITECT SIGNATURE VERIFIED // ORIGIN PRIME ◆", x, y);
+}
+    }
+    
     // Profile Modal
     function openProfileModal(targetUser) {
       const isSelf = targetUser === 'self' || targetUser.toLowerCase() === state.username.toLowerCase();
