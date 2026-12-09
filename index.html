@@ -248,6 +248,42 @@
 
     .btn-sm { padding: 5px 10px; font-size: 0.72rem; border-radius: 8px; }
 
+    .preset-chip {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      background: rgba(192, 132, 252, 0.12);
+      color: #f3e8ff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      background: rgba(192, 132, 252, 0.28);
+      border-color: #ffffff;
+    }
+
+    .unread-pill {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f43f5e;
+      color: #ffffff;
+    }
+
+    .gear-pill {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
     .ripple-dot {
       position: absolute;
       border-radius: 50%;
@@ -1345,18 +1381,37 @@
               </div>
 
               <!-- Limitless Architect Atelier -->
-              <div id="architectLimitlessBox" style="display:none; margin-bottom:10px; padding:10px; border-radius:12px; border:1px solid #fff; background:rgba(255,255,255,0.08);">
-                <div style="font-size:0.7rem; font-weight:700; letter-spacing:0.06em; margin-bottom:6px;">◆ LIMITLESS ARCHITECT ATELIER // FORGE ANY CUSTOM ITEM</div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <select id="customForgedSlot" style="width:115px; font-size:0.74rem;">
-                    <option value="outfit">Outfit</option>
-                    <option value="bag">Bag / Purse</option>
-                    <option value="headgear">Head / Eyewear</option>
-                    <option value="weapon">Item / Blade</option>
-                    <option value="hologlow">Hologlow</option>
-                  </select>
-                  <input type="text" id="customForgedName" placeholder="Name any custom garment or gear..." style="flex:1; font-size:0.74rem;" />
-                  <button class="btn btn-sm btn-primary" onclick="forgeLimitlessItem(event)">Forge &amp; Equip</button>
+              <div id="architectLimitlessBox" style="display:none; margin-bottom:10px; padding:11px; border-radius:12px; border:1px solid #fff; background:linear-gradient(135deg, rgba(192, 132, 252, 0.12), rgba(255, 255, 255, 0.06));">
+                <div style="font-size:0.7rem; font-weight:700; letter-spacing:0.06em; margin-bottom:6px;">◆ LIMITLESS ARCHITECT ATELIER // PROMPT-TO-3D FORGE</div>
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <select id="customForgedSlot" style="width:125px; font-size:0.74rem;">
+                      <option value="outfit">Outfit</option>
+                      <option value="bag">Bag / Purse</option>
+                      <option value="headgear">Head / Eyewear</option>
+                      <option value="weapon">Item / Blade</option>
+                      <option value="hologlow">Hologlow</option>
+                    </select>
+                    <input type="text" id="customForgedName" style="flex:1; min-width:180px; font-size:0.74rem;" placeholder="e.g. Bright Neon Glowing Red Armor or Lavender Purple and Olive Green Rippling Flowy Long Dress" onkeydown="if(event.key==='Enter') forgeLimitlessItem(event)" />
+                    <button class="btn btn-sm btn-primary" onclick="forgeLimitlessItem(event)">Forge &amp; Equip</button>
+                  </div>
+
+                  <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                    <span style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">PRESETS:</span>
+                    <button class="preset-chip" onclick="applyAtelierPreset('outfit', 'Bright Neon Glowing Red Armor', event)">Neon Red Armor</button>
+                    <button class="preset-chip" onclick="applyAtelierPreset('outfit', 'Lavender Purple and Olive Green Rippling Flowy Long Dress', event)">Lavender/Olive Dress</button>
+                    <button class="preset-chip" onclick="applyAtelierPreset('weapon', 'Solar Gold Plasma Scythe', event)">Solar Scythe</button>
+                    <button class="preset-chip" onclick="applyAtelierPreset('headgear', 'Sovereign Gold Radiant Crown', event)">Sovereign Crown</button>
+                    <button class="preset-chip" onclick="applyAtelierPreset('hologlow', 'Crimson Phoenix Inferno Seraph Wings', event)">Seraph Wings</button>
+                  </div>
+
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                      <label for="architectCustomTextbox" style="font-family:var(--font-mono); font-size:0.64rem; color:#e9d5ff;">◆ CUSTOM ARCHITECT DIRECTIVE / LORE BOX</label>
+                      <span style="font-family:var(--font-mono); font-size:0.62rem; color:var(--text-muted);">Saved to Profile</span>
+                    </div>
+                    <textarea id="architectCustomTextbox" rows="2" style="width:100%; font-family:var(--font-mono); font-size:0.74rem; border-color:rgba(192,132,252,0.45);" placeholder="Store custom Architect notes, rig lore, or directives here..." oninput="updateArchitectCustomText()"></textarea>
+                  </div>
                 </div>
               </div>
 
@@ -1518,10 +1573,10 @@
       <aside class="glass-panel">
         <div class="panel-header">
           <div class="panel-title">Utility Dock</div>
-          <div style="display:flex; gap:6px;" id="dockTabs">
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;" id="dockTabs">
             <button class="btn btn-sm active" onclick="switchDock('calc', this)">Calculator</button>
             <button class="btn btn-sm" onclick="switchDock('focus', this)">Focus</button>
-            <button class="btn btn-sm" onclick="switchDock('chat', this)">Social</button>
+            <button class="btn btn-sm" onclick="switchDock('chat', this)">Social <span id="dockSocialUnreadPill" class="unread-pill" style="display:none;">0</span></button>
             <button class="btn btn-sm" onclick="switchDock('tools', this)">Dev Tools</button>
           </div>
         </div>
@@ -1631,13 +1686,13 @@
 
         <!-- SOCIAL & LIVE FRIEND REQUESTS -->
         <div id="dock-chat" style="display:none;">
-          <div style="display:flex; gap:6px; margin-bottom:10px;">
-            <button class="btn btn-sm active" id="socialTabChat" onclick="switchSocialSub('chat')">Station Chat</button>
+          <div style="display:flex; gap:6px; margin-bottom:10px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-sm active" id="socialTabChat" onclick="switchSocialSub('chat')">Station Chat <span id="chatUnreadBadge" class="unread-pill" style="display:none;">0</span></button>
             <button class="btn btn-sm" id="socialTabFriends" onclick="switchSocialSub('friends')">Friends &amp; Requests <span id="reqBadgeCount"></span></button>
           </div>
 
           <div id="socialSubChat">
-            <div id="chatLog" style="height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; background:rgba(3,3,5,0.65); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin-bottom:10px; font-size:0.78rem;"></div>
+            <div id="chatLog" style="height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; background:rgba(3,3,5,0.65); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin-bottom:10px; font-size:0.78rem;" onscroll="clearUnreadChat()"></div>
             <div style="display:flex; gap:6px;">
               <input type="text" id="chatInput" style="flex:1;" placeholder="Send message..." onkeydown="if(event.key==='Enter') sendChatMessage(event)" />
               <button class="btn btn-primary" onclick="sendChatMessage(event)">Send</button>
@@ -1731,6 +1786,11 @@
       </div>
 
       <div>
+        <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:4px;">EQUIPPED GEAR &amp; PALETTE</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" id="modalEquippedGearRow"></div>
+      </div>
+
+      <div>
         <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:6px;">EARNED &amp; ARCHITECT BADGES</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;" id="modalBadgesRow"></div>
       </div>
@@ -1740,9 +1800,14 @@
         <textarea id="modalBioInput" rows="2" style="width:100%;" placeholder="Write your bio..." oninput="saveUserBio(this.value)"></textarea>
       </div>
 
+      <div id="modalArchitectNoteBox" style="display:none; background:rgba(192,132,252,0.08); border:1px solid rgba(192,132,252,0.35); border-radius:10px; padding:9px;">
+        <div style="font-family:var(--font-mono); font-size:0.64rem; color:#e9d5ff; margin-bottom:3px;">◆ ARCHITECT DIRECTIVE / LORE</div>
+        <div id="modalArchitectNoteText" style="font-family:var(--font-mono); font-size:0.74rem; white-space:pre-wrap;"></div>
+      </div>
+
       <div id="architectVerifyBox" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:10px; display:flex; gap:8px; align-items:center;">
         <input type="password" id="architectKeyInput" placeholder="Architect Signature Key..." style="flex:1; font-size:0.75rem;" onkeydown="if(event.key==='Enter') verifyArchitectKey(event)" />
-        <button class="btn btn-sm" onclick="verifyArchitectKey(event)">Verify</button>
+        <button class="btn btn-sm" id="verifyKeyBtn" onclick="verifyArchitectKey(event)">Verify</button>
       </div>
     </div>
   </div>
@@ -1878,8 +1943,8 @@
       { id: 'holo_crown', name: 'Sovereign Prime Crown', slot: 'hologlow', cat: 'hologlow', cost: 600 }
     ];
 
-    function getAllCatalogItems() {
-      return [...BASE_EARNABLES, ...(state.customForgedItems || [])];
+    function getAllCatalogItems(customList = state.customForgedItems) {
+      return [...(customList || []), ...BASE_EARNABLES];
     }
 
     function buildDefaultRig(presetName = 'Loadout', frameType = 'frame2', hairStyle = 'taper', outfit = 'out_y2k_track', outfitCol = '#2563eb', accCol = '#facc15', glowCol = '#38bdf8') {
@@ -1914,6 +1979,7 @@
         username,
         createdAt: new Date().toISOString(),
         bio: 'Exploring Station 01 under the white starfield.',
+        architectCustomText: '',
         xp: 0,
         level: 1,
         fame: 50,
@@ -1975,13 +2041,29 @@
       return state.rigs[Math.min(2, Math.max(0, state.activeRigIndex || 0))];
     }
 
+    function resolveEquippedNames(rigObj, customCatalog = []) {
+      const catalog = getAllCatalogItems(customCatalog);
+      const eq = rigObj?.equipped || {};
+      const getName = id => catalog.find(item => item.id === id)?.name || id || 'None';
+      return {
+        outfit: getName(eq.outfit),
+        weapon: getName(eq.weapon),
+        headgear: getName(eq.headgear),
+        bag: getName(eq.bag),
+        hologlow: getName(eq.hologlow)
+      };
+    }
+
     let currentUserKey = null;
     let state = createFreshUserState('GUEST');
     let previewGear = {};
     let inspectedProfileUser = null;
+    let unreadChatCount = 0;
+    let lastKnownChatLength = 0;
+    let lastKnownIncomingCount = 0;
 
     /* ==========================================================================
-       3. PERSONAL LOGIN, CLOUD SYNC & REAL FRIEND REQUESTS
+       3. PERSONAL LOGIN, CLOUD SYNC, POLLING & REAL FRIEND REQUESTS
        ========================================================================== */
     async function handleAccountAuth() {
       const usernameRaw = document.getElementById('authUsername').value.trim();
@@ -2029,6 +2111,7 @@
       errEl.textContent = '';
       document.getElementById('authGate').classList.add('hidden');
       refreshAllUI();
+      await runLiveSyncPoll(true);
     }
 
     function updateDailyStreak() {
@@ -2063,7 +2146,12 @@
       if (!currentUserKey) return;
       localStorage.setItem(`override_origin_user_${currentUserKey}`, JSON.stringify(state));
       if (FIREBASE_DB_URL) {
-        await cloudPut(`users/${currentUserKey}`, state);
+        const activeRig = getActiveRig();
+        const payload = {
+          ...state,
+          equippedNames: resolveEquippedNames(activeRig, state.customForgedItems)
+        };
+        await cloudPut(`users/${currentUserKey}`, payload);
       }
     }
 
@@ -2149,6 +2237,13 @@
       const badge = document.getElementById('reqBadgeCount');
       badge.textContent = incoming.length > 0 ? `(${incoming.length})` : '';
 
+      const dockPill = document.getElementById('dockSocialUnreadPill');
+      const totalUnread = unreadChatCount + incoming.length;
+      if (dockPill) {
+        dockPill.style.display = totalUnread > 0 ? 'inline-block' : 'none';
+        dockPill.textContent = String(totalUnread);
+      }
+
       const incList = document.getElementById('incomingRequestsList');
       incList.innerHTML = incoming.length === 0
         ? `<div style="font-size:0.74rem; color:var(--text-muted);">No pending requests</div>`
@@ -2181,6 +2276,45 @@
         `;
         roster.appendChild(row);
       });
+    }
+
+    function clearUnreadChat() {
+      unreadChatCount = 0;
+      const badge = document.getElementById('chatUnreadBadge');
+      if (badge) badge.style.display = 'none';
+      renderFriendsPanel();
+    }
+
+    async function runLiveSyncPoll(isInitial = false) {
+      if (!currentUserKey || !FIREBASE_DB_URL) return;
+
+      const msgs = await getSharedChat();
+      if (Array.isArray(msgs)) {
+        if (!isInitial && msgs.length > lastKnownChatLength) {
+          const fresh = msgs.slice(lastKnownChatLength).filter(m => (m.sender || '').toLowerCase() !== state.username.toLowerCase());
+          if (fresh.length > 0) {
+            unreadChatCount += fresh.length;
+            const badge = document.getElementById('chatUnreadBadge');
+            if (badge) {
+              badge.textContent = `+${unreadChatCount}`;
+              badge.style.display = 'inline-block';
+            }
+          }
+        }
+        lastKnownChatLength = msgs.length;
+        localStorage.setItem(SHARED_CHAT_KEY, JSON.stringify(msgs));
+        if (document.getElementById('dock-chat').style.display !== 'none') {
+          renderMessenger();
+        }
+      }
+
+      const graph = await loadFriendGraph();
+      const incoming = (graph.requests || []).filter(r => r.to.toLowerCase() === state.username.toLowerCase());
+      if (!isInitial && incoming.length > lastKnownIncomingCount) {
+        spawnFloatingText('NEW FRIEND REQUEST', window.innerWidth - 180, 140);
+      }
+      lastKnownIncomingCount = incoming.length;
+      renderFriendsPanel();
     }
 
     /* ==========================================================================
@@ -2230,7 +2364,7 @@
     }
 
     /* ==========================================================================
-       5. LEVELING SYSTEM (10 LEVELS / RANK) & ARCHITECT SIGNATURE ACCESS
+       5. LEVELING SYSTEM (10 LEVELS / RANK), ARCHITECT SIGNATURE & ATELIER PARSER
        ========================================================================== */
     const MY_SECRET_PHRASE = "Eh#115414";
     const SARAHI_SECRET_PHRASE = "SarahiIsCute";
@@ -2259,11 +2393,11 @@
       return allowedHashes.includes(digest);
     }
 
-    function getLevelMetrics() {
-      if (state.architectAscended) {
+    function getLevelMetrics(targetState = state) {
+      if (targetState.architectAscended) {
         return { level: 100, xpIntoLevel: 100, xpNeeded: 100, pct: 100 };
       }
-      const totalXp = Math.max(0, state.xp || 0);
+      const totalXp = Math.max(0, targetState.xp || 0);
       const xpPerLevel = 120;
       const level = Math.floor(totalXp / xpPerLevel) + 1;
       const xpIntoLevel = totalXp % xpPerLevel;
@@ -2275,9 +2409,9 @@
       };
     }
 
-    function getCurrentRankInfo() {
-      if (state.architectAscended) return RANKS[RANKS.length - 1];
-      const { level } = getLevelMetrics();
+    function getCurrentRankInfo(targetState = state) {
+      if (targetState.architectAscended) return RANKS[RANKS.length - 1];
+      const { level } = getLevelMetrics(targetState);
       const rankIndex = Math.min(RANKS.length - 1, Math.floor(level / 10));
       return RANKS[rankIndex];
     }
@@ -2306,16 +2440,6 @@
 
       persistState();
       updateHeaderTelemetry();
-    }
-
-    function spawnFloatingText(text, x, y) {
-      const el = document.createElement('div');
-      el.className = 'reward-float';
-      el.textContent = text;
-      el.style.left = `${Math.min(window.innerWidth - 220, Math.max(16, x - 40))}px`;
-      el.style.top = `${Math.max(20, y - 16)}px`;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1150);
     }
 
     let ribbonTimer = null;
@@ -2392,6 +2516,70 @@
       spawnFloatingText("◆ ARCHITECT BADGE & LIMITLESS ATELIER UNLOCKED ◆", x, y);
     }
 
+    function parseAtelierPrompt(slot, promptText) {
+      const p = (promptText || "").toLowerCase();
+
+      const colorMap = [
+        { keys: ["neon red", "bright red", "glowing red"], hex: "#ff1e42" },
+        { keys: ["crimson", "blood", "red", "ruby", "scarlet"], hex: "#f43f5e" },
+        { keys: ["lavender", "lilac"], hex: "#c084fc" },
+        { keys: ["olive", "sage", "moss"], hex: "#84cc16" },
+        { keys: ["gold", "solar", "amber", "yellow", "sun", "divine"], hex: "#facc15" },
+        { keys: ["cyan", "ice", "frost", "electric", "blue", "azure"], hex: "#38bdf8" },
+        { keys: ["violet", "purple", "void", "amethyst", "nebula", "cosmic"], hex: "#a855f7" },
+        { keys: ["emerald", "green", "jade", "venom", "toxic", "mint"], hex: "#34d399" },
+        { keys: ["rose", "pink", "sakura", "magenta", "blossom"], hex: "#fb7185" },
+        { keys: ["white", "angel", "celestial", "pearl", "silver", "diamond"], hex: "#ffffff" },
+        { keys: ["obsidian", "shadow", "dark", "noir", "black", "eclipse"], hex: "#1e1b4b" }
+      ];
+
+      const matchedColors = colorMap.filter(c => c.keys.some(k => p.includes(k)));
+      const matchedColor = matchedColors[0]?.hex || null;
+      const secondaryColor = matchedColors[1]?.hex || (p.includes("olive") && p.includes("lavender") ? "#84cc16" : null);
+
+      let fx = "pulse";
+      if (/(neon|glow|radiant|plasma|overdrive)/.test(p)) fx = "neon_aura";
+      else if (/(rippl|flow|wave|silk|chiffon|gown|dress)/.test(p)) fx = "ripple_motes";
+      else if (/(fire|flame|inferno|ember|burn)/.test(p)) fx = "embers";
+      else if (/(lightning|thunder|spark|volt|arc)/.test(p)) fx = "lightning";
+      else if (/(orbit|planet|ring|saturn|spin|vortex)/.test(p)) fx = "orbit";
+      else if (/(star|celestial|galaxy|prism|crystal|glitter)/.test(p)) fx = "stars";
+
+      let shape = "aura";
+      if (slot === "outfit") {
+        if (/(neon.*armor|glowing.*armor|red.*armor|architect.*armor)/.test(p)) shape = "neon_armor";
+        else if (/(dress|gown|flowy|rippl|skirt|maxi)/.test(p)) shape = "flowy_dress";
+        else if (/(cape|cloak|mantle|drape)/.test(p)) shape = "cape";
+        else if (/(armor|mech|plate|exosuit|knight|cyber)/.test(p)) shape = "exosuit";
+        else if (/(coat|trench|kimono|robe)/.test(p)) shape = "longcoat";
+        else shape = "jacket";
+      } else if (slot === "weapon") {
+        if (/(scythe|reaper|crescent)/.test(p)) shape = "scythe";
+        else if (/(spear|lance|halberd|staff|trident)/.test(p)) shape = "staff";
+        else if (/(orb|grimoire|book|sphere|cube|holo)/.test(p)) shape = "orb";
+        else if (/(shield|aegis|barrier)/.test(p)) shape = "shield";
+        else shape = "greatsword";
+      } else if (slot === "headgear") {
+        if (/(crown|tiara|diadem|king|queen|sovereign)/.test(p)) shape = "crown";
+        else if (/(horn|demon|oni|dragon|antler)/.test(p)) shape = "horns";
+        else if (/(cat|fox|ears|neko|wolf)/.test(p)) shape = "ears";
+        else if (/(halo|angel|ring)/.test(p)) shape = "headhalo";
+        else shape = "visor";
+      } else if (slot === "bag") {
+        if (/(wing|jetpack|thruster|booster)/.test(p)) shape = "jetpack";
+        else if (/(drone|pet|companion|orb|spirit|familiar)/.test(p)) shape = "drone";
+        else if (/(heart|star|plush)/.test(p)) shape = "charmbag";
+        else shape = "holopack";
+      } else if (slot === "hologlow") {
+        if (/(wing|seraph|angel|dragon|phoenix)/.test(p)) shape = "seraphwings";
+        else if (/(portal|vortex|black hole|eclipse|moon)/.test(p)) shape = "portal";
+        else if (/(meteor|shard|crystal|sword|blade)/.test(p)) shape = "bladeswarm";
+        else shape = "celestialrings";
+      }
+
+      return { color: matchedColor, secondaryColor, fx, shape };
+    }
+
     function forgeLimitlessItem(ev) {
       if (!state.architectAscended) return;
       const slot = document.getElementById('customForgedSlot').value;
@@ -2400,19 +2588,38 @@
 
       const catMap = { outfit: 'street', bag: 'bag', headgear: 'headgear', weapon: 'weapon', hologlow: 'hologlow' };
       const id = `custom_${slot}_${Date.now()}`;
+      const recipe = parseAtelierPrompt(slot, name);
+
       state.customForgedItems = state.customForgedItems || [];
-      state.customForgedItems.unshift({ id, name, slot, cat: catMap[slot] || 'street', cost: 0 });
+      state.customForgedItems.unshift({ id, name, slot, cat: catMap[slot] || 'street', cost: 0, recipe });
       state.unlockedGear.push(id);
-      getActiveRig().equipped[slot] = id;
+
+      const rig = getActiveRig();
+      rig.equipped[slot] = id;
+      if (recipe.color && slot === 'outfit') {
+        rig.outfitColor = recipe.color;
+        if (recipe.secondaryColor) rig.accColor = recipe.secondaryColor;
+      }
 
       document.getElementById('customForgedName').value = '';
       persistState();
       renderAvatarStudio();
-      spawnFloatingText(`FORGED: ${name.toUpperCase()}`, ev?.clientX || window.innerWidth / 2, ev?.clientY || 200);
+      spawnFloatingText(`FORGED [${recipe.shape.toUpperCase()}]: ${name.toUpperCase()}`, ev?.clientX || window.innerWidth / 2, ev?.clientY || 200);
+    }
+
+    function applyAtelierPreset(slot, promptStr, ev) {
+      document.getElementById('customForgedSlot').value = slot;
+      document.getElementById('customForgedName').value = promptStr;
+      forgeLimitlessItem(ev);
+    }
+
+    function updateArchitectCustomText() {
+      state.architectCustomText = document.getElementById('architectCustomTextbox').value;
+      persistState();
     }
 
     /* ==========================================================================
-       6. TRUE 3D TURNTABLE & DEEPLY ANIMATED AVATAR RENDERER (11 STANCES)
+       6. TRUE 3D TURNTABLE, FORGED PROMPT CONSTRUCTS & 11-STANCE RIG
        ========================================================================== */
     let avatarTick = 0;
     let avatarYawDeg = 0;
@@ -2457,6 +2664,278 @@
       const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
       const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
       return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function drawForgedPromptConstructs(ctx, yaw, floatY, t, glowCol, accCol, outfitCol) {
+      const rig = getActiveRig();
+      const catalog = getAllCatalogItems();
+      const customEntries = Object.entries(rig.equipped || {}).filter(([, id]) =>
+        typeof id === "string" && id.startsWith("custom_")
+      );
+      if (customEntries.length === 0) return;
+
+      customEntries.forEach(([slot, itemId]) => {
+        const meta = catalog.find(i => i.id === itemId);
+        const recipe = meta?.recipe || parseAtelierPrompt(slot, meta?.name || "");
+        const col = recipe.color || (slot === "outfit" ? outfitCol : glowCol);
+        const secCol = recipe.secondaryColor || accCol;
+        const pulse = 0.78 + Math.sin(t * 0.09) * 0.22;
+
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = recipe.shape === "neon_armor" ? 24 * pulse : 16;
+        ctx.lineWidth = 2.4;
+
+        if (slot === "outfit") {
+          if (recipe.shape === "neon_armor") {
+            const shL = project3D(-24, floatY - 25, 2, yaw);
+            const shR = project3D(24, floatY - 25, 2, yaw);
+            const chestL = project3D(-19, floatY + 4, 8, yaw);
+            const chestR = project3D(19, floatY + 4, 8, yaw);
+            const waistL = project3D(-15, floatY + 34, 4, yaw);
+            const waistR = project3D(15, floatY + 34, 4, yaw);
+
+            ctx.globalAlpha = 0.42;
+            ctx.beginPath();
+            ctx.moveTo(shL.x, shL.y); ctx.lineTo(shR.x, shR.y);
+            ctx.lineTo(chestR.x, chestR.y); ctx.lineTo(waistR.x, waistR.y);
+            ctx.lineTo(waistL.x, waistL.y); ctx.lineTo(chestL.x, chestL.y);
+            ctx.closePath(); ctx.fill();
+
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+
+            [-1, 1].forEach(dir => {
+              const pTop = project3D(dir * 23, floatY - 30, 0, yaw);
+              const pTip = project3D(dir * 39, floatY - 17, -4, yaw);
+              const pLow = project3D(dir * 25, floatY - 4, 5, yaw);
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath();
+              ctx.moveTo(pTop.x, pTop.y); ctx.lineTo(pTip.x, pTip.y); ctx.lineTo(pLow.x, pLow.y);
+              ctx.closePath(); ctx.fill();
+              ctx.globalAlpha = 1; ctx.stroke();
+            });
+
+            const coreP = project3D(0, floatY - 6, 9, yaw);
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(coreP.x, coreP.y, 4.5 * coreP.scale * pulse, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (recipe.shape === "flowy_dress") {
+            const primaryLavender = recipe.color || "#c084fc";
+            const secondaryOlive = recipe.secondaryColor || "#84cc16";
+
+            const bustL = project3D(-19, floatY - 22, 3, yaw);
+            const bustR = project3D(19, floatY - 22, 3, yaw);
+            const waistL = project3D(-14, floatY + 10, 2, yaw);
+            const waistR = project3D(14, floatY + 10, 2, yaw);
+
+            ctx.fillStyle = primaryLavender;
+            ctx.strokeStyle = "#ffffff";
+            ctx.shadowColor = primaryLavender;
+            ctx.shadowBlur = 16;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(bustL.x, bustL.y); ctx.lineTo(bustR.x, bustR.y);
+            ctx.lineTo(waistR.x, waistR.y); ctx.lineTo(waistL.x, waistL.y);
+            ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = 1; ctx.stroke();
+
+            const hemSegments = 12;
+            const hemPoints = [];
+            for (let i = 0; i <= hemSegments; i++) {
+              const u = (i / hemSegments) * 2 - 1;
+              const rippleY = Math.sin(t * 0.09 + i * 0.85) * 5.5;
+              const rippleZ = Math.cos(t * 0.08 + i * 0.7) * 9;
+              const flareX = u * (38 + Math.sin(t * 0.06) * 3);
+              hemPoints.push(project3D(flareX, floatY + 94 + rippleY, rippleZ, yaw));
+            }
+
+            ctx.fillStyle = secondaryOlive;
+            ctx.strokeStyle = primaryLavender;
+            ctx.shadowColor = secondaryOlive;
+            ctx.shadowBlur = 18;
+            ctx.globalAlpha = 0.76;
+            ctx.beginPath();
+            ctx.moveTo(waistL.x, waistL.y);
+            ctx.lineTo(waistR.x, waistR.y);
+            for (let i = hemPoints.length - 1; i >= 0; i--) {
+              ctx.lineTo(hemPoints[i].x, hemPoints[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.strokeStyle = primaryLavender;
+            ctx.lineWidth = 1.5;
+            [0.25, 0.5, 0.75].forEach(frac => {
+              const idx = Math.round(frac * hemSegments);
+              const topP = project3D((frac * 2 - 1) * 14, floatY + 10, 3, yaw);
+              ctx.beginPath();
+              ctx.moveTo(topP.x, topP.y);
+              ctx.quadraticCurveTo(
+                (topP.x + hemPoints[idx].x) / 2 + Math.sin(t * 0.09 + idx) * 4,
+                (topP.y + hemPoints[idx].y) / 2,
+                hemPoints[idx].x,
+                hemPoints[idx].y
+              );
+              ctx.stroke();
+            });
+          } else if (recipe.shape === "cape") {
+            const wave = Math.sin(t * 0.08) * 9;
+            const shL = project3D(-22, floatY - 22, -6, yaw);
+            const shR = project3D(22, floatY - 22, -6, yaw);
+            const hemR = project3D(36, floatY + 86 + wave, -20, yaw);
+            const hemL = project3D(-36, floatY + 86 - wave, -20, yaw);
+            ctx.globalAlpha = 0.32;
+            ctx.beginPath();
+            ctx.moveTo(shL.x, shL.y); ctx.lineTo(shR.x, shR.y);
+            ctx.lineTo(hemR.x, hemR.y); ctx.lineTo(hemL.x, hemL.y);
+            ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = 1; ctx.stroke();
+          } else if (recipe.shape === "exosuit") {
+            [-1, 1].forEach(dir => {
+              const finTop = project3D(dir * 28, floatY - 34, -4, yaw);
+              const finTip = project3D(dir * 42, floatY - 18, -8, yaw);
+              const finBot = project3D(dir * 22, floatY - 4, 4, yaw);
+              ctx.beginPath();
+              ctx.moveTo(finTop.x, finTop.y); ctx.lineTo(finTip.x, finTip.y); ctx.lineTo(finBot.x, finBot.y);
+              ctx.closePath(); ctx.stroke();
+            });
+          } else {
+            const topL = project3D(-23, floatY - 24, 0, yaw);
+            const topR = project3D(23, floatY - 24, 0, yaw);
+            const botR = project3D(26, floatY + 66, 0, yaw);
+            const botL = project3D(-26, floatY + 66, 0, yaw);
+            ctx.beginPath();
+            ctx.moveTo(topL.x, topL.y); ctx.lineTo(topR.x, topR.y);
+            ctx.lineTo(botR.x, botR.y); ctx.lineTo(botL.x, botL.y);
+            ctx.closePath(); ctx.stroke();
+          }
+        } else if (slot === "weapon") {
+          const hand = project3D(28, floatY + 14, 14, yaw);
+          if (recipe.shape === "scythe") {
+            ctx.beginPath(); ctx.moveTo(hand.x, hand.y + 34); ctx.lineTo(hand.x + 12, hand.y - 78); ctx.stroke();
+            ctx.beginPath(); ctx.arc(hand.x - 8, hand.y - 74, 34, -0.4, Math.PI * 0.85); ctx.stroke();
+          } else if (recipe.shape === "staff") {
+            ctx.beginPath(); ctx.moveTo(hand.x, hand.y + 44); ctx.lineTo(hand.x, hand.y - 84); ctx.stroke();
+            ctx.beginPath(); ctx.arc(hand.x, hand.y - 90, 8 + Math.sin(t * 0.1) * 2, 0, Math.PI * 2); ctx.stroke();
+          } else if (recipe.shape === "orb") {
+            const orbY = hand.y - 24 + Math.sin(t * 0.09) * 5;
+            ctx.beginPath(); ctx.arc(hand.x + 10, orbY, 11, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(hand.x + 10, orbY, 18, 5, t * 0.05, 0, Math.PI * 2); ctx.stroke();
+          } else if (recipe.shape === "shield") {
+            ctx.beginPath(); ctx.arc(hand.x + 8, hand.y, 24, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            drawBlade(ctx, hand.x, hand.y, 92, -0.42, 5, col);
+          }
+        } else if (slot === "headgear") {
+          const headTop = project3D(0, floatY - 62, 2, yaw);
+          if (recipe.shape === "crown") {
+            ctx.beginPath();
+            ctx.moveTo(headTop.x - 14, headTop.y);
+            ctx.lineTo(headTop.x - 10, headTop.y - 12);
+            ctx.lineTo(headTop.x, headTop.y - 5);
+            ctx.lineTo(headTop.x + 10, headTop.y - 12);
+            ctx.lineTo(headTop.x + 14, headTop.y);
+            ctx.closePath(); ctx.stroke();
+          } else if (recipe.shape === "horns") {
+            [-1, 1].forEach(dir => {
+              const base = project3D(dir * 11, floatY - 54, 2, yaw);
+              const tip = project3D(dir * 24, floatY - 76, 6, yaw);
+              ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.quadraticCurveTo(tip.x, base.y - 8, tip.x, tip.y); ctx.stroke();
+            });
+          } else if (recipe.shape === "ears") {
+            [-1, 1].forEach(dir => {
+              const e1 = project3D(dir * 7, floatY - 56, 2, yaw);
+              const e2 = project3D(dir * 16, floatY - 74, 2, yaw);
+              const e3 = project3D(dir * 18, floatY - 52, 2, yaw);
+              ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.lineTo(e3.x, e3.y); ctx.closePath(); ctx.stroke();
+            });
+          } else {
+            ctx.beginPath(); ctx.ellipse(headTop.x, headTop.y - 6, 20, 5, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (slot === "bag") {
+          if (recipe.shape === "drone") {
+            const droneP = project3D(-34, floatY - 34 + Math.sin(t * 0.08) * 6, -6, yaw);
+            ctx.beginPath(); ctx.arc(droneP.x, droneP.y, 8 * droneP.scale, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(droneP.x, droneP.y, 15 * droneP.scale, 4 * droneP.scale, t * 0.1, 0, Math.PI * 2); ctx.stroke();
+          } else if (recipe.shape === "jetpack") {
+            [-1, 1].forEach(dir => {
+              const thr = project3D(dir * 11, floatY + 14, -15, yaw);
+              ctx.beginPath(); ctx.moveTo(thr.x, thr.y); ctx.lineTo(thr.x + dir * 4, thr.y + 18 + Math.random() * 10); ctx.stroke();
+            });
+          } else {
+            const packP = project3D(0, floatY + 6, -15, yaw);
+            ctx.strokeRect(packP.x - 11, packP.y - 13, 22, 26);
+          }
+        } else if (slot === "hologlow") {
+          if (recipe.shape === "seraphwings") {
+            const flap = Math.sin(t * 0.07) * 10;
+            [-1, 1].forEach(dir => {
+              const r = project3D(dir * 12, floatY - 14, -8, yaw);
+              const t1 = project3D(dir * 78, floatY - 62 + flap, -24, yaw);
+              const t2 = project3D(dir * 66, floatY + 18, -18, yaw);
+              ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.quadraticCurveTo(t1.x, t1.y, t2.x, t2.y); ctx.stroke();
+            });
+          } else if (recipe.shape === "portal") {
+            const backPortal = project3D(0, floatY - 6, -24, yaw);
+            ctx.beginPath(); ctx.arc(backPortal.x, backPortal.y, 46, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(backPortal.x, backPortal.y, 32 + Math.sin(t * 0.08) * 4, 0, Math.PI * 2); ctx.stroke();
+          } else if (recipe.shape === "bladeswarm") {
+            for (let i = 0; i < 6; i++) {
+              const a = t * 0.05 + (i * Math.PI * 2) / 6 + yaw;
+              const bp = project3D(Math.cos(a) * 56, floatY - 10 + Math.sin(a * 2) * 12, Math.sin(a) * 56, 0);
+              ctx.beginPath(); ctx.moveTo(bp.x, bp.y - 10); ctx.lineTo(bp.x + 3, bp.y + 8); ctx.lineTo(bp.x - 3, bp.y + 8); ctx.closePath(); ctx.stroke();
+            }
+          } else {
+            ctx.beginPath(); ctx.ellipse(0, floatY - 10, 56, 16, 0.22, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(0, floatY - 10, 56, 16, -0.22, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        if (recipe.fx === "neon_aura") {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(0, floatY + 10, 46 * pulse, 82, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let p = 0; p < 6; p++) {
+            const px = Math.sin(t * 0.05 + p * 1.4) * 38;
+            const py = floatY + 75 - ((t * 1.8 + p * 26) % 150);
+            ctx.fillStyle = p % 2 === 0 ? col : "#ffffff";
+            ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (recipe.fx === "ripple_motes") {
+          for (let p = 0; p < 7; p++) {
+            const ang = t * 0.035 + (p * Math.PI * 2) / 7;
+            const rx = Math.cos(ang) * (40 + Math.sin(t * 0.06 + p) * 6);
+            const ry = floatY + 20 + Math.sin(t * 0.05 + p * 1.3) * 45;
+            ctx.fillStyle = p % 2 === 0 ? col : secCol;
+            ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (recipe.fx === "embers" || recipe.fx === "stars") {
+          for (let p = 0; p < 5; p++) {
+            const px = Math.sin(t * 0.04 + p * 1.7) * 42;
+            const py = floatY + 60 - ((t * 1.4 + p * 28) % 130);
+            ctx.beginPath(); ctx.arc(px, py, recipe.fx === "stars" ? 2.5 : 2, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (recipe.fx === "lightning") {
+          const lx = Math.sin(t * 0.3) * 34;
+          ctx.beginPath();
+          ctx.moveTo(lx, floatY - 40);
+          ctx.lineTo(lx + (Math.random() - 0.5) * 18, floatY);
+          ctx.lineTo(lx + (Math.random() - 0.5) * 18, floatY + 42);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
     }
 
     function drawAvatarRig(canvas, baseScale = 1, isStudioStage = false) {
@@ -2876,6 +3355,10 @@
       }
 
       ctx.restore();
+
+      // Render Prompt-Forged 3D Constructs & Auras
+      drawForgedPromptConstructs(ctx, yaw, floatY, t, glowCol, accCol, outfitCol);
+
       ctx.restore();
     }
 
@@ -2974,6 +3457,10 @@
       document.getElementById('studioHairSelect').value = rig.hairStyle || 'taper';
 
       document.getElementById('architectLimitlessBox').style.display = state.architectAscended ? 'block' : 'none';
+      const archMemo = document.getElementById('architectCustomTextbox');
+      if (archMemo && archMemo.value !== (state.architectCustomText || '')) {
+        archMemo.value = state.architectCustomText || '';
+      }
 
       renderColorZone('outfitSwatchRow', OUTFIT_COLORS, rig.outfitColor || '#2563eb', 'outfitColor');
       renderColorZone('accSwatchRow', ACC_COLORS, rig.accColor || '#facc15', 'accColor');
@@ -3823,6 +4310,7 @@
 
     async function renderMessenger() {
       const log = document.getElementById('chatLog'), msgs = await getSharedChat();
+      lastKnownChatLength = msgs.length;
       log.innerHTML = '';
       msgs.forEach(m => {
         const line = document.createElement('div');
@@ -3838,6 +4326,8 @@
       input.value = '';
       const msgs = await getSharedChat();
       msgs.push({ sender: state.username, text: msg });
+      lastKnownChatLength = msgs.length;
+      clearUnreadChat();
       await saveSharedChat(msgs);
       awardProgress(5, 5, ev, 10);
       renderMessenger();
@@ -3848,6 +4338,7 @@
       document.getElementById('socialSubFriends').style.display = sub === 'friends' ? 'flex' : 'none';
       document.getElementById('socialTabChat').classList.toggle('active', sub === 'chat');
       document.getElementById('socialTabFriends').classList.toggle('active', sub === 'friends');
+      if (sub === 'chat') { clearUnreadChat(); renderMessenger(); }
       if (sub === 'friends') renderFriendsPanel();
     }
 
@@ -4396,61 +4887,135 @@
     }
 
     /* ==========================================================================
-       12. PROFILE MODAL, NAVIGATION, COMMAND PALETTE & TELEMETRY
+       12. PROFILE MODAL (SELF & FRIEND DOSSIER), NAVIGATION & TELEMETRY
        ========================================================================== */
-    function openProfileModal(targetUser) {
+    async function openProfileModal(targetUser) {
       const isSelf = targetUser === 'self' || targetUser.toLowerCase() === state.username.toLowerCase();
       inspectedProfileUser = isSelf ? null : targetUser;
 
       const modal = document.getElementById('profileCardModal');
-      const rank = getCurrentRankInfo();
-      const { level } = getLevelMetrics();
-
-      document.getElementById('modalUserName').textContent = isSelf ? state.username : targetUser.toUpperCase();
-      document.getElementById('modalArchitectBadge').style.display = (isSelf && state.architectAscended) ? 'inline-flex' : 'none';
-      document.getElementById('modalRankTitle').textContent = isSelf
-        ? `LEVEL ${level} · RANK ${rank.rank} // ${rank.title.toUpperCase()}`
-        : 'STATION MEMBER';
-      document.getElementById('modalLevelXpVal').textContent = isSelf
-        ? (state.architectAscended ? 'LVL 100 (MAX)' : `LVL ${level} (${state.xp || 0} XP)`)
-        : '—';
-      document.getElementById('modalFrameName').textContent = isSelf ? state.activeFrame : 'Aether Filament';
-
-      document.getElementById('modalFriendActionBtn').style.display = (!isSelf && targetUser !== 'SYSTEM') ? 'inline-flex' : 'none';
-
-      const joined = new Date(state.createdAt);
-      document.getElementById('modalMemberSince').textContent = isSelf
-        ? `MEMBER SINCE ${joined.toLocaleDateString()} · ${state.streakDays || 1} DAY STREAK`
-        : 'OVERRIDE ORIGIN MEMBER';
-
-      const sel = document.getElementById('rankFrameSelector');
-      sel.innerHTML = ''; sel.disabled = !isSelf;
-      RANKS.forEach(r => {
-        const unlocked = state.architectAscended || rank.rank >= r.rank;
-        const opt = document.createElement('option');
-        opt.value = r.frame; opt.disabled = !unlocked; opt.selected = state.activeFrame === r.frame;
-        opt.textContent = unlocked ? `Rank ${r.rank} (Lvl ${r.minLevel}+): ${r.frame}` : `🔒 Rank ${r.rank} (Lvl ${r.minLevel}): ${r.frame}`;
-        sel.appendChild(opt);
-      });
-
-      const badges = ['✦ Origin Pioneer', '📝 Note Keeper'];
-      if (level >= 10) badges.push('⚡ Rank II Ascendant');
-      if ((state.streakDays || 1) >= 3) badges.push('🔥 3+ Day Streak');
-      if (isSelf && state.architectAscended) {
-        badges.push('◆ ARCHITECT PRIME');
-        badges.push('◆ ONE OF THE ONES');
-        badges.push('∞ LIMITLESS ATELIER');
-      }
-      document.getElementById('modalBadgesRow').innerHTML = badges
-        .map(b => `<span class="badge-chip ${b.includes('ARCHITECT') || b.includes('LIMITLESS') || b.includes('ONES') ? 'architect-badge' : ''}">${b}</span>`)
-        .join('');
-
       const bioEl = document.getElementById('modalBioInput');
-      bioEl.disabled = !isSelf;
-      bioEl.value = isSelf ? state.bio : 'Exploring Station 01 and sharing good vibes.';
+      const sel = document.getElementById('rankFrameSelector');
+      const archNoteBox = document.getElementById('modalArchitectNoteBox');
+      const archNoteText = document.getElementById('modalArchitectNoteText');
 
-      document.getElementById('architectVerifyBox').style.display = isSelf && !state.architectAscended ? 'flex' : 'none';
-      modal.classList.toggle('rank-frame-prime', isSelf && state.architectAscended);
+      if (isSelf) {
+        const rank = getCurrentRankInfo(state);
+        const { level } = getLevelMetrics(state);
+        const rig = getActiveRig();
+        const eq = resolveEquippedNames(rig, state.customForgedItems);
+
+        document.getElementById('modalUserName').textContent = state.username;
+        document.getElementById('modalArchitectBadge').style.display = state.architectAscended ? 'inline-flex' : 'none';
+        document.getElementById('modalRankTitle').textContent = `LEVEL ${level} · RANK ${rank.rank} // ${rank.title.toUpperCase()}`;
+        document.getElementById('modalLevelXpVal').textContent = state.architectAscended ? 'LVL 100 (MAX)' : `LVL ${level} (${state.xp || 0} XP)`;
+        document.getElementById('modalFrameName').textContent = state.activeFrame;
+        document.getElementById('modalFriendActionBtn').style.display = 'none';
+
+        const joined = new Date(state.createdAt);
+        document.getElementById('modalMemberSince').textContent = `MEMBER SINCE ${joined.toLocaleDateString()} · ${state.streakDays || 1} DAY STREAK`;
+
+        sel.innerHTML = ''; sel.disabled = false;
+        RANKS.forEach(r => {
+          const unlocked = state.architectAscended || rank.rank >= r.rank;
+          const opt = document.createElement('option');
+          opt.value = r.frame; opt.disabled = !unlocked; opt.selected = state.activeFrame === r.frame;
+          opt.textContent = unlocked ? `Rank ${r.rank} (Lvl ${r.minLevel}+): ${r.frame}` : `🔒 Rank ${r.rank} (Lvl ${r.minLevel}): ${r.frame}`;
+          sel.appendChild(opt);
+        });
+
+        document.getElementById('modalEquippedGearRow').innerHTML = `
+          <span class="gear-pill">Outfit: ${escapeHTML(eq.outfit)}</span>
+          <span class="gear-pill">Weapon: ${escapeHTML(eq.weapon)}</span>
+          <span class="gear-pill">Hologlow: ${escapeHTML(eq.hologlow)}</span>
+          <span class="gear-pill" style="color:${rig.outfitColor};">● Outfit</span>
+          <span class="gear-pill" style="color:${rig.glowColor};">● Glow</span>
+        `;
+
+        const badges = ['✦ Origin Pioneer', '📝 Note Keeper'];
+        if (level >= 10) badges.push('⚡ Rank II Ascendant');
+        if ((state.streakDays || 1) >= 3) badges.push('🔥 3+ Day Streak');
+        if (state.architectAscended) {
+          badges.push('◆ ARCHITECT PRIME');
+          badges.push('◆ ONE OF THE ONES');
+          badges.push('∞ LIMITLESS ATELIER');
+        }
+        document.getElementById('modalBadgesRow').innerHTML = badges
+          .map(b => `<span class="badge-chip ${b.includes('ARCHITECT') || b.includes('LIMITLESS') || b.includes('ONES') ? 'architect-badge' : ''}">${b}</span>`)
+          .join('');
+
+        bioEl.disabled = false;
+        bioEl.value = state.bio;
+
+        if (state.architectAscended && state.architectCustomText) {
+          archNoteBox.style.display = 'block';
+          archNoteText.textContent = state.architectCustomText;
+        } else {
+          archNoteBox.style.display = 'none';
+        }
+
+        document.getElementById('architectVerifyBox').style.display = !state.architectAscended ? 'flex' : 'none';
+        modal.classList.toggle('rank-frame-prime', !!state.architectAscended);
+      } else {
+        const cleanKey = targetUser.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        let remoteProfile = await cloudGet(`users/${cleanKey}`);
+        if (!remoteProfile) {
+          try {
+            const rawLocal = localStorage.getItem(`override_origin_user_${cleanKey}`);
+            if (rawLocal) remoteProfile = JSON.parse(rawLocal);
+          } catch {}
+        }
+
+        const fState = remoteProfile ? { ...createFreshUserState(targetUser), ...remoteProfile } : null;
+        const fRank = fState ? getCurrentRankInfo(fState) : RANKS[0];
+        const fLvl = fState ? getLevelMetrics(fState).level : 1;
+        const fRig = fState?.rigs?.[fState.activeRigIndex || 0] || {};
+        const fEq = fState?.equippedNames || resolveEquippedNames(fRig, fState?.customForgedItems || []);
+
+        document.getElementById('modalUserName').textContent = fState?.username || targetUser.toUpperCase();
+        document.getElementById('modalArchitectBadge').style.display = fState?.architectAscended ? 'inline-flex' : 'none';
+        document.getElementById('modalRankTitle').textContent = `LEVEL ${fLvl} · RANK ${fRank.rank} // ${fRank.title.toUpperCase()}`;
+        document.getElementById('modalLevelXpVal').textContent = fState
+          ? (fState.architectAscended ? 'LVL 100 (MAX)' : `LVL ${fLvl} (${fState.xp || 0} XP)`)
+          : 'LVL 1 (0 XP)';
+        document.getElementById('modalFrameName').textContent = fState?.activeFrame || 'Vanta Edge';
+        document.getElementById('modalFriendActionBtn').style.display = targetUser !== 'SYSTEM' ? 'inline-flex' : 'none';
+
+        document.getElementById('modalMemberSince').textContent = fState?.createdAt
+          ? `MEMBER SINCE ${new Date(fState.createdAt).toLocaleDateString()} · ${fState.streakDays || 1} DAY STREAK`
+          : 'STATION 01 OPERATOR';
+
+        sel.innerHTML = `<option selected>${escapeHTML(fState?.activeFrame || 'Vanta Edge')}</option>`;
+        sel.disabled = true;
+
+        document.getElementById('modalEquippedGearRow').innerHTML = `
+          <span class="gear-pill">Outfit: ${escapeHTML(fEq.outfit)}</span>
+          <span class="gear-pill">Weapon: ${escapeHTML(fEq.weapon)}</span>
+          <span class="gear-pill">Hologlow: ${escapeHTML(fEq.hologlow)}</span>
+          <span class="gear-pill" style="color:${fRig.outfitColor || '#38bdf8'};">● Outfit</span>
+          <span class="gear-pill" style="color:${fRig.glowColor || '#c084fc'};">● Glow</span>
+        `;
+
+        const fBadges = ['✦ Station Operator'];
+        if (fState?.architectAscended) fBadges.push('◆ ARCHITECT PRIME');
+        document.getElementById('modalBadgesRow').innerHTML = fBadges
+          .map(b => `<span class="badge-chip ${b.includes('ARCHITECT') ? 'architect-badge' : ''}">${b}</span>`)
+          .join('');
+
+        bioEl.disabled = true;
+        bioEl.value = fState?.bio || 'Exploring Station 01 and sharing good vibes.';
+
+        if (fState?.architectCustomText) {
+          archNoteBox.style.display = 'block';
+          archNoteText.textContent = fState.architectCustomText;
+        } else {
+          archNoteBox.style.display = 'none';
+        }
+
+        document.getElementById('architectVerifyBox').style.display = 'none';
+        modal.classList.toggle('rank-frame-prime', !!fState?.architectAscended);
+      }
+
       document.getElementById('profileModalBackdrop').classList.add('open');
     }
 
@@ -4477,7 +5042,7 @@
       });
       document.querySelectorAll('#dockTabs .btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      if (dockName === 'chat') { renderMessenger(); renderFriendsPanel(); }
+      if (dockName === 'chat') { clearUnreadChat(); renderMessenger(); renderFriendsPanel(); }
       if (dockName === 'focus') renderFocusDisplay();
     }
 
@@ -4595,9 +5160,13 @@
     }
 
     setInterval(updateClocks, 1000);
+    setInterval(() => {
+      runLiveSyncPoll(false);
+    }, 5000);
     updateClocks();
     resumeExistingSession();
     refreshAllUI();
+    runLiveSyncPoll(true);
   </script>
 </body>
 </html>
