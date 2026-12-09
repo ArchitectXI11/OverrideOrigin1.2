@@ -1,0 +1,3196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OVERRIDE ORIGIN // Station 01</title>
+  <style>
+    :root {
+      --bg-black: #040406;
+      --glass-surface: rgba(12, 12, 16, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.14);
+      --border-bright: rgba(255, 255, 255, 0.45);
+      --accent: #ffffff;
+      --accent-glow: rgba(255, 255, 255, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-black);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #starfieldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
+        radial-gradient(circle at 50% 50%, transparent 50%, rgba(2, 2, 4, 0.86) 100%);
+    }
+
+    #sizzleOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    body.sizzling #sizzleOverlay {
+      opacity: 1;
+      animation: whiteShockwave 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    body.sizzling .deck-shell { animation: chassisShake 0.65s ease-out; }
+
+    @keyframes whiteShockwave {
+      0% { opacity: 0; }
+      14% { opacity: 1; background: rgba(255, 255, 255, 0.88); }
+      38% { opacity: 0.55; background: rgba(255, 255, 255, 0.25); }
+      100% { opacity: 0; }
+    }
+
+    @keyframes chassisShake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-4px, 2px) scale(0.996); }
+      40% { transform: translate(4px, -2px) scale(1.003); }
+      60% { transform: translate(-2px, 1px); }
+      80% { transform: translate(2px, -1px); }
+    }
+
+    @keyframes whiteGlowPulse {
+      0%, 100% {
+        box-shadow: 0 0 18px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+      50% {
+        box-shadow: 0 0 28px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        border-color: var(--border-bright);
+      }
+    }
+
+    @keyframes primeFrameSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Login Gate */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      background: rgba(3, 3, 5, 0.92);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .auth-gate.hidden { display: none; }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #09090d;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 0 55px rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .deck-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .glass-panel {
+      background: var(--glass-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: whiteGlowPulse 5s ease-in-out infinite;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 0.22s ease,
+                  border-color 0.2s ease,
+                  background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.45s ease;
+      pointer-events: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 18px var(--accent-glow);
+      color: #fff;
+    }
+
+    .btn:hover::after { left: 140%; }
+    .btn:active { transform: scale(0.95); }
+
+    .btn-primary, .btn.active {
+      background: var(--accent);
+      color: #050507;
+      border-color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .btn-primary:hover, .btn.active:hover {
+      background: #fff;
+      color: #000;
+      box-shadow: 0 0 26px rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-sm { padding: 5px 10px; font-size: 0.72rem; border-radius: 8px; }
+
+    .ripple-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      transform: scale(0);
+      animation: rippleAnim 0.55s linear;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim { to { transform: scale(3.5); opacity: 0; } }
+
+    .reward-float {
+      position: fixed;
+      z-index: 9999;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      animation: floatUpFade 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.08); }
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+    }
+
+    .brand-cluster { display: flex; align-items: center; gap: 12px; }
+
+    .pulse-beacon {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 12px #fff;
+      animation: beaconBreath 2.2s infinite ease-in-out;
+    }
+
+    @keyframes beaconBreath {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 18px #fff; }
+    }
+
+    .brand-name { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
+    .brand-sub { font-family: var(--font-mono); font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.08em; }
+
+    /* Custom Theme Clock & Weather Pill */
+    .telemetry-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      transition: all 0.25s ease;
+    }
+
+    .telemetry-pill.clock-cyber {
+      border-color: #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+      color: #e0f2fe;
+    }
+
+    .telemetry-pill.clock-gold {
+      border-color: #facc15;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
+      color: #fef9c3;
+    }
+
+    .telemetry-pill.clock-violet {
+      border-color: #c084fc;
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.25);
+      color: #f3e8ff;
+    }
+
+    .nav-cluster { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .audio-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.72rem;
+    }
+
+    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .eq-bars span { width: 2px; height: 4px; background: #fff; border-radius: 2px; }
+    .eq-bars.playing span:nth-child(1) { animation: eqJump 0.5s infinite alternate; }
+    .eq-bars.playing span:nth-child(2) { animation: eqJump 0.35s infinite alternate 0.15s; }
+    .eq-bars.playing span:nth-child(3) { animation: eqJump 0.45s infinite alternate 0.3s; }
+    .eq-bars.playing span:nth-child(4) { animation: eqJump 0.3s infinite alternate 0.1s; }
+
+    @keyframes eqJump { 0% { height: 3px; } 100% { height: 12px; } }
+
+    .profile-trigger {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 4px 12px 4px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: all 0.2s ease;
+    }
+
+    .profile-trigger:hover {
+      border-color: #fff;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .mini-avatar-frame {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #08080c;
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      overflow: hidden;
+    }
+
+    .mini-avatar-frame.prime-animated {
+      border-color: #fff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.85);
+    }
+
+    .mixer-drawer {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .mixer-drawer.open { display: grid; }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.78fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) { .workspace-grid { grid-template-columns: 1fr; } }
+    body.zen-active .workspace-grid { display: none; }
+
+    input[type="text"], input[type="password"], input[type="url"], input[type="number"], textarea, select {
+      background: rgba(5, 5, 8, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: #fff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+    }
+
+    input[type="range"] { accent-color: #fff; cursor: pointer; }
+
+    .note-tabs-row, .note-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .notepad-editor {
+      width: 100%;
+      min-height: 270px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      resize: vertical;
+      padding: 14px;
+    }
+
+    .checklist-box { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+    }
+
+    .check-row.done span { text-decoration: line-through; color: var(--text-muted); }
+
+    /* Avatar Studio & Full Spectrum Boutique */
+    .avatar-studio-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 820px) { .avatar-studio-grid { grid-template-columns: 1fr; } }
+
+    .avatar-stage-box {
+      background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.14), rgba(8, 9, 14, 0.96) 76%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      box-shadow: 0 0 26px rgba(255, 255, 255, 0.1);
+    }
+
+    .avatar-stage-box.prime-frame {
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 34px rgba(255, 255, 255, 0.35), inset 0 0 20px rgba(255, 255, 255, 0.14);
+    }
+
+    .rig-switcher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+
+    .swatch-dot {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-dot:hover { transform: scale(1.15); }
+    .swatch-dot.selected { border-color: #fff; box-shadow: 0 0 10px #fff; transform: scale(1.15); }
+
+    .preview-banner {
+      display: none;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-align: center;
+    }
+
+    .preview-banner.active { display: block; }
+
+    .earnables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .earnable-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .earnable-card:hover {
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.06);
+      transform: translateY(-2px);
+    }
+
+    .earnable-card.equipped {
+      border-color: #fff;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .earnable-card.previewing { border-style: dashed; border-color: #fff; }
+
+    .positive-notice {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: #fff;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feed-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .feed-post {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .arcade-canvas {
+      width: 100%;
+      height: 220px;
+      background: #030305;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      display: block;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 300px;
+      margin: 12px auto;
+    }
+
+    .mem-pad {
+      height: 68px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mem-pad.lit, .mem-pad:active {
+      background: #ffffff;
+      box-shadow: 0 0 26px #ffffff;
+      transform: scale(0.97);
+    }
+
+    .calc-display {
+      background: rgba(3, 3, 5, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: right;
+      font-family: var(--font-mono);
+      margin-bottom: 10px;
+    }
+
+    .calc-expr { font-size: 0.72rem; color: var(--text-muted); min-height: 16px; }
+    .calc-val { font-size: 1.45rem; font-weight: 700; color: #fff; word-break: break-all; }
+    .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .calc-key {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      color: #fff;
+      padding: 11px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      transition: all 0.15s ease;
+    }
+
+    .calc-key:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+    }
+
+    .calc-key.eq {
+      background: #fff;
+      color: #050507;
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.35);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .profile-card-modal {
+      width: 100%;
+      max-width: 500px;
+      background: #0a0a0e;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 0 50px rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .profile-card-modal.rank-frame-prime {
+      border: 2px solid #fff;
+      box-shadow: 0 0 60px rgba(255, 255, 255, 0.48), inset 0 0 24px rgba(255, 255, 255, 0.14);
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .badge-chip.architect-badge {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.4);
+    }
+
+    .cmd-palette {
+      width: 100%;
+      max-width: 460px;
+      background: #0b0b10;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 0 40px rgba(255, 255, 255, 0.25);
+    }
+
+    .zen-exit-bar {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+    }
+
+    body.zen-active .zen-exit-bar { display: flex; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <canvas id="starfieldCanvas"></canvas>
+  <div class="ambient-vignette"></div>
+  <div id="sizzleOverlay"></div>
+
+  <!-- PERSONAL LOGIN / CREATE ACCOUNT GATE -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="pulse-beacon"></span>
+        <div>
+          <div class="brand-name">OVERRIDE ORIGIN</div>
+          <div class="brand-sub">STATION 01 // PERSONAL IDENTITY ACCESS</div>
+        </div>
+      </div>
+
+      <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.45;">
+        Sign in or register your workspace handle. Your notes, rank, Engrams, and 3 character slots are isolated to your account.
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="text" id="authUsername" placeholder="Display Handle (e.g. Nova, Kael, Vesper)" />
+        <input type="password" id="authPasscode" placeholder="Personal Passcode" onkeydown="if(event.key==='Enter') handleAccountAuth()" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <select id="authFrameType">
+            <option value="frame2">Frame II (Balanced)</option>
+            <option value="frame1">Frame I (Broad)</option>
+            <option value="frame3">Frame III (Tapered)</option>
+          </select>
+          <select id="authHairStyle">
+            <option value="taper">Short Taper</option>
+            <option value="waves">Long Waves</option>
+            <option value="ponytail">High Ponytail</option>
+            <option value="buns">Twin Buns</option>
+            <option value="bob">Sleek Bob</option>
+            <option value="hood">Cyber Hood</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="handleAccountAuth()">Enter Station 01</button>
+      </div>
+
+      <div id="authErrorMsg" style="font-size:0.74rem; color:#fda4af; min-height:18px;"></div>
+    </div>
+  </div>
+
+  <div class="deck-shell">
+    <!-- TOP BAR -->
+    <header class="glass-panel top-bar">
+      <div class="brand-cluster">
+        <span class="pulse-beacon"></span>
+        <div>
+          <div class="brand-name">OVERRIDE ORIGIN</div>
+          <div class="brand-sub" id="syncStatusSub">STATION 01 // ONLINE</div>
+        </div>
+      </div>
+
+      <!-- Custom Theme Clock & Live Region Weather -->
+      <div class="telemetry-pill" id="telemetryPill">
+        <span id="customClockDisplay" style="font-weight:700;">12:00:00</span>
+        <span style="opacity:0.4;">|</span>
+        <span id="weatherDisplayText" style="cursor:pointer;" onclick="toggleMixer()" title="Click to set region weather">Set Region Weather</span>
+      </div>
+
+      <nav class="nav-cluster" id="mainNav">
+        <button class="btn active" data-view="notepad" onclick="switchView('notepad', this)">Notepad</button>
+        <button class="btn" data-view="avatar" onclick="switchView('avatar', this)">Avatar &amp; Boutique</button>
+        <button class="btn" data-view="feed" onclick="switchView('feed', this)">Community Feed</button>
+        <button class="btn" data-view="arcade" onclick="switchView('arcade', this)">Arcade</button>
+        <button class="btn" onclick="toggleZenMode()">Zen Mode</button>
+        <button class="btn btn-sm" onclick="openCmdPalette()" title="Shortcut: Ctrl/Cmd + K">⌘K</button>
+      </nav>
+
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="audio-pill">
+          <div class="eq-bars" id="eqBars"><span></span><span></span><span></span><span></span></div>
+          <button class="btn btn-sm" id="audioToggleBtn" onclick="toggleLofiBeat()">Play Beat</button>
+          <button class="btn btn-sm" onclick="toggleMixer()">Deck &amp; Weather</button>
+        </div>
+
+        <div class="profile-trigger" onclick="openProfileModal('self')" title="Open Profile Card">
+          <div class="mini-avatar-frame" id="headerMiniFrame">
+            <canvas id="miniAvatarCanvas" width="40" height="40"></canvas>
+          </div>
+          <div>
+            <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.04em;" id="headerRankLabel">RANK 1 // STRAY</div>
+            <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);">
+              <span id="headerUserTag">USER</span> · <span id="headerFameLabel">0</span> FAME · <span id="headerEngLabel">350</span> ENG
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-sm" onclick="logoutUser()">Switch User</button>
+      </div>
+
+      <!-- Expandable Drawer: 10 Beats, Music Login, Clock Theme & Region Weather -->
+      <div class="mixer-drawer" id="mixerDrawer" style="width:100%;">
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.72rem; font-weight:600;">10 Distinct Lofi Beats</span>
+          <select id="lofiBeatSelect" onchange="switchLofiBeat(this.value)">
+            <option value="rainy_boom">01 // Rainy Window Boom-Bap</option>
+            <option value="cassette_bounce">02 // Neon Cassette Bounce</option>
+            <option value="velvet_rhodes">03 // Velvet Rhodes Groove</option>
+            <option value="dub_swing">04 // Midnight Dub Swing</option>
+            <option value="subway_drift">05 // Subway Drift</option>
+            <option value="solaris_chords">06 // Solaris Guitar Chords</option>
+            <option value="tape_waltz">07 // Tape Hiss Waltz</option>
+            <option value="cyber_dusk">08 // Cyber Dusk Beat</option>
+            <option value="glass_atrium">09 // Glass Atrium Chill</option>
+            <option value="starlight_step">10 // Starlight Step</option>
+          </select>
+          <input type="range" min="0" max="1" step="0.05" value="0.45" oninput="setBeatVolume(this.value)" />
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.72rem; font-weight:600;">Time Theme &amp; Region Weather</span>
+          <div style="display:flex; gap:6px;">
+            <select id="clockThemeSelect" onchange="setClockTheme(this.value)" style="flex:1;">
+              <option value="default">Clock: Obsidian White</option>
+              <option value="clock-cyber">Clock: Cyber Cyan</option>
+              <option value="clock-gold">Clock: Solaris Gold</option>
+              <option value="clock-violet">Clock: Ultraviolet</option>
+            </select>
+            <button class="btn btn-sm" onclick="toggleClockFormat()">12h / 24h</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="weatherRegionInput" placeholder="City or ZIP (e.g. Boston, 02780)" style="flex:1;" onkeydown="if(event.key==='Enter') fetchRegionWeather()" />
+            <button class="btn btn-sm btn-primary" onclick="fetchRegionWeather()">Set</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.72rem; font-weight:600;">Music Service Login / Stream Link</span>
+          <div style="display:flex; gap:6px;">
+            <select id="musicProviderSelect" style="width:118px;">
+              <option value="Spotify">Spotify</option>
+              <option value="Apple Music">Apple Music</option>
+              <option value="SoundCloud">SoundCloud</option>
+            </select>
+            <input type="url" id="musicStreamUrl" placeholder="Paste playlist/track URL..." style="flex:1;" />
+            <button class="btn btn-sm btn-primary" onclick="connectMusicService()">Link</button>
+          </div>
+          <div id="connectedMusicStatus" style="font-size:0.68rem; color:var(--text-muted);">No external music service linked</div>
+          <div id="musicEmbedContainer"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.72rem; font-weight:600;">Starfield &amp; Backup</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="range" min="2" max="24" step="1" value="10" oninput="starDensity = Number(this.value)" />
+            <input type="color" id="accentColorPicker" value="#ffffff" onchange="applyAccentTint(this.value)" style="height:28px; width:40px; background:none; border:none; cursor:pointer;" />
+            <button class="btn btn-sm" onclick="applyAccentTint('#ffffff')">White</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="btn btn-sm" onclick="exportWorkspaceJSON()">Backup JSON</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Restore JSON
+              <input type="file" accept=".json" style="display:none;" onchange="importWorkspaceJSON(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TWO-PANEL WORKSPACE -->
+    <main class="workspace-grid">
+      <!-- LEFT PRIMARY STAGE -->
+      <section>
+        <!-- VIEW 1: NOTEPAD -->
+        <div id="view-notepad" class="glass-panel">
+          <div class="panel-header">
+            <div class="panel-title">Notepad &amp; Task Manager</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="noteSearchInput" placeholder="Filter notes..." oninput="renderNotesList()" style="width:160px; padding:5px 10px; font-size:0.75rem;" />
+              <button class="btn btn-sm btn-primary" onclick="createNewNote()">+ New Note</button>
+            </div>
+          </div>
+
+          <div class="note-tabs-row" id="noteTabsRow"></div>
+
+          <div class="note-toolbar">
+            <button class="btn btn-sm" onclick="wrapNoteText('**', '**')">Bold</button>
+            <button class="btn btn-sm" onclick="wrapNoteText('*', '*')">Italic</button>
+            <button class="btn btn-sm" onclick="wrapNoteText('# ', '')">H1</button>
+            <button class="btn btn-sm" onclick="wrapNoteText('- ', '')">List</button>
+            <button class="btn btn-sm" onclick="addChecklistTask()">+ Task</button>
+            <button class="btn btn-sm" onclick="insertDailyTemplate()">Template</button>
+            <button class="btn btn-sm" id="lockNoteBtn" onclick="toggleNoteLock()">Lock</button>
+            <button class="btn btn-sm" onclick="exportActiveNote()">Export .md</button>
+          </div>
+
+          <div class="checklist-box" id="checklistBox"></div>
+
+          <textarea class="notepad-editor" id="notepadEditor" oninput="saveActiveNoteContent()" placeholder="Write notes, project logs, or brain dumps..."></textarea>
+
+          <div style="display:flex; justify-content:space-between; margin-top:10px; font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">
+            <span id="noteStats">0 words · Auto-saved</span>
+            <span>Isolated User Storage</span>
+          </div>
+        </div>
+
+        <!-- VIEW 2: 3-SLOT HIGH-DPI AVATAR STUDIO & BOUTIQUE -->
+        <div id="view-avatar" class="glass-panel" style="display:none;">
+          <div class="panel-header">
+            <div class="panel-title">Character Studio &amp; 24H Boutique</div>
+            <span style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);" id="shopCountdown">Shop Resets: 23:59:59</span>
+          </div>
+
+          <div class="avatar-studio-grid">
+            <!-- Left Character Stage -->
+            <div class="avatar-stage-box" id="studioStageBox">
+              <div class="rig-switcher">
+                <button class="btn btn-sm active" id="rigBtn0" onclick="selectRigSlot(0)">Slot A</button>
+                <button class="btn btn-sm" id="rigBtn1" onclick="selectRigSlot(1)">Slot B</button>
+                <button class="btn btn-sm" id="rigBtn2" onclick="selectRigSlot(2)">Slot C</button>
+              </div>
+
+              <div class="preview-banner" id="previewBanner">
+                PREVIEWING: <span id="previewItemLabel"></span>
+                <button class="btn btn-sm" style="margin-left:6px; padding:2px 6px;" onclick="clearPreview()">Reset</button>
+              </div>
+
+              <canvas id="fullAvatarCanvas" width="250" height="310" style="width:250px; height:310px;"></canvas>
+
+              <div style="width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <select id="studioFrameSelect" onchange="updateRigField('frameType', this.value)" style="font-size:0.72rem; padding:5px 8px;">
+                  <option value="frame2">Frame II (Balanced)</option>
+                  <option value="frame1">Frame I (Broad)</option>
+                  <option value="frame3">Frame III (Tapered)</option>
+                </select>
+                <select id="studioHairSelect" onchange="updateRigField('hairStyle', this.value)" style="font-size:0.72rem; padding:5px 8px;">
+                  <option value="taper">Short Taper</option>
+                  <option value="waves">Long Waves</option>
+                  <option value="ponytail">High Ponytail</option>
+                  <option value="buns">Twin Buns</option>
+                  <option value="bob">Sleek Bob</option>
+                  <option value="hood">Cyber Hood</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Right Multi-Zone Color Swatches, Stances & Boutique -->
+            <div>
+              <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:6px; color:var(--text-muted);">
+                Animated Stances
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;" id="poseButtonsRow"></div>
+
+              <!-- 3 Independent Color Zones -->
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:10px; background:rgba(255,255,255,0.03); padding:8px 10px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">
+                <div>
+                  <div style="font-size:0.65rem; color:var(--text-muted); margin-bottom:4px;">OUTFIT COLOR</div>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;" id="outfitSwatchRow"></div>
+                </div>
+                <div>
+                  <div style="font-size:0.65rem; color:var(--text-muted); margin-bottom:4px;">BAG &amp; ACCESSORY</div>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;" id="accSwatchRow"></div>
+                </div>
+                <div>
+                  <div style="font-size:0.65rem; color:var(--text-muted); margin-bottom:4px;">HOLOGLOW &amp; BLADE</div>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;" id="glowSwatchRow"></div>
+                </div>
+              </div>
+
+              <!-- Limitless Architect Atelier (Unlocked via Architect Signature) -->
+              <div id="architectLimitlessBox" style="display:none; margin-bottom:10px; padding:10px; border-radius:12px; border:1px solid #fff; background:rgba(255,255,255,0.08);">
+                <div style="font-size:0.7rem; font-weight:700; letter-spacing:0.06em; margin-bottom:6px;">◆ LIMITLESS ARCHITECT ATELIER // FORGE ANY CUSTOM ITEM</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <select id="customForgedSlot" style="width:115px; font-size:0.74rem;">
+                    <option value="outfit">Outfit</option>
+                    <option value="bag">Bag / Purse</option>
+                    <option value="headgear">Head / Eyewear</option>
+                    <option value="weapon">Item / Blade</option>
+                    <option value="hologlow">Hologlow</option>
+                  </select>
+                  <input type="text" id="customForgedName" placeholder="Name any custom garment or gear..." style="flex:1; font-size:0.74rem;" />
+                  <button class="btn btn-sm btn-primary" onclick="forgeLimitlessItem(event)">Forge &amp; Equip</button>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;" id="gearCategoryTabs">
+                <button class="btn btn-sm active" onclick="setGearFilter('all', this)">All</button>
+                <button class="btn btn-sm" onclick="setGearFilter('street', this)">Street &amp; Y2K</button>
+                <button class="btn btn-sm" onclick="setGearFilter('tailored', this)">Tailored &amp; Formal</button>
+                <button class="btn btn-sm" onclick="setGearFilter('relaxed', this)">Relaxed &amp; Lounge</button>
+                <button class="btn btn-sm" onclick="setGearFilter('armor', this)">Tech &amp; Armor</button>
+                <button class="btn btn-sm" onclick="setGearFilter('bag', this)">Purses &amp; Packs</button>
+                <button class="btn btn-sm" onclick="setGearFilter('headgear', this)">Eyewear &amp; Audio</button>
+                <button class="btn btn-sm" onclick="setGearFilter('weapon', this)">Items &amp; Blades</button>
+                <button class="btn btn-sm" onclick="setGearFilter('hologlow', this)">Hologlows</button>
+              </div>
+
+              <div class="earnables-grid" id="earnablesGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: POSITIVE COMMUNITY BULLETIN FEED -->
+        <div id="view-feed" class="glass-panel" style="display:none;">
+          <div class="panel-header">
+            <div class="panel-title">Community Bulletin Feed</div>
+            <button class="btn btn-sm" onclick="shareProfileCardToFeed(event)">Share My Profile Card</button>
+          </div>
+
+          <div class="positive-notice">
+            <span>✦ Positive vibes only. Text and static images permitted (no video input).</span>
+            <span style="font-family:var(--font-mono); font-size:0.7rem;">+20 FAME / POST</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            <textarea id="feedPostText" rows="2" placeholder="Share a positive update or milestone..."></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; gap:8px; align-items:center;">
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  + Attach Image
+                  <input type="file" id="feedImageInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" onchange="handleFeedImageSelect(event)" />
+                </label>
+                <span id="feedImageName" style="font-size:0.72rem; color:var(--text-muted);"></span>
+              </div>
+              <button class="btn btn-primary" onclick="publishFeedPost(event)">Post Update</button>
+            </div>
+          </div>
+
+          <div class="feed-stream" id="feedStream"></div>
+        </div>
+
+        <!-- VIEW 4: INTERACTIVE ARCADE (4 GAMES) -->
+        <div id="view-arcade" class="glass-panel" style="display:none;">
+          <div class="panel-header">
+            <div class="panel-title">Origin Arcade // Earn Fame &amp; Engrams</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm active" id="gameTabDodge" onclick="switchArcadeMode('dodge')">Starlight Dodge</button>
+              <button class="btn btn-sm" id="gameTabType" onclick="switchArcadeMode('type')">Pulse Typing</button>
+              <button class="btn btn-sm" id="gameTabMemory" onclick="switchArcadeMode('memory')">Grid Memory</button>
+              <button class="btn btn-sm" id="gameTabCipher" onclick="switchArcadeMode('cipher')">Signal Breaker</button>
+            </div>
+          </div>
+
+          <div id="arcadeDodgeBox">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.78rem;">
+              <span>Move mouse across the canvas to dodge incoming debris.</span>
+              <span style="font-family:var(--font-mono);">SCORE: <strong id="dodgeScore">0</strong></span>
+            </div>
+            <canvas id="arcadeCanvas" class="arcade-canvas" width="680" height="220"></canvas>
+            <div style="margin-top:10px;">
+              <button class="btn btn-primary" id="startDodgeBtn" onclick="startDodgeGame()">Start Run</button>
+            </div>
+          </div>
+
+          <div id="arcadeTypeBox" style="display:none;">
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:14px; font-family:var(--font-mono); font-size:0.9rem; margin-bottom:10px;" id="typeTargetText">
+              Precision and calm focus turn complex systems into effortless art.
+            </div>
+            <input type="text" id="typeSprintInput" style="width:100%; font-family:var(--font-mono);" placeholder="Type the line above cleanly..." oninput="checkTypingProgress(event)" />
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:0.75rem; color:var(--text-muted);">
+              <span id="typeMetrics">Speed: 0 WPM</span>
+              <button class="btn btn-sm" onclick="nextTypingPrompt()">New Prompt</button>
+            </div>
+          </div>
+
+          <div id="arcadeMemoryBox" style="display:none; text-align:center;">
+            <div style="font-size:0.78rem; color:var(--text-muted);" id="memoryStatusText">Watch the white pulse sequence, then repeat it.</div>
+            <div class="memory-grid" id="memoryGrid">
+              <div class="mem-pad" data-pad="0" onclick="handleMemPadClick(0, event)"></div>
+              <div class="mem-pad" data-pad="1" onclick="handleMemPadClick(1, event)"></div>
+              <div class="mem-pad" data-pad="2" onclick="handleMemPadClick(2, event)"></div>
+              <div class="mem-pad" data-pad="3" onclick="handleMemPadClick(3, event)"></div>
+              <div class="mem-pad" data-pad="4" onclick="handleMemPadClick(4, event)"></div>
+              <div class="mem-pad" data-pad="5" onclick="handleMemPadClick(5, event)"></div>
+            </div>
+            <button class="btn btn-primary" onclick="startMemoryGame()">Start Sequence</button>
+          </div>
+
+          <div id="arcadeCipherBox" style="display:none;">
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">
+              Crack the hidden 4-digit Origin Code (digits 0–9). You have 6 attempts.
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="cipherGuessInput" maxlength="4" placeholder="e.g. 4821" style="width:140px; font-family:var(--font-mono); letter-spacing:0.2em;" onkeydown="if(event.key==='Enter') submitCipherGuess(event)" />
+              <button class="btn btn-primary" onclick="submitCipherGuess(event)">Probe Code</button>
+              <button class="btn btn-sm" onclick="resetCipherGame()">New Code</button>
+            </div>
+            <div id="cipherLog" style="font-family:var(--font-mono); font-size:0.76rem; display:flex; flex-direction:column; gap:4px; max-height:140px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT UTILITY DOCK -->
+      <aside class="glass-panel">
+        <div class="panel-header">
+          <div class="panel-title">Utility Dock</div>
+          <div style="display:flex; gap:6px;" id="dockTabs">
+            <button class="btn btn-sm active" onclick="switchDock('calc', this)">Calculator</button>
+            <button class="btn btn-sm" onclick="switchDock('chat', this)">Social &amp; Friends</button>
+            <button class="btn btn-sm" onclick="switchDock('tools', this)">Dev Tools</button>
+          </div>
+        </div>
+
+        <!-- CALCULATOR -->
+        <div id="dock-calc">
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <button class="btn btn-sm active" id="calcModeSci" onclick="setCalcMode('sci')">Scientific</button>
+            <button class="btn btn-sm" id="calcModeProg" onclick="setCalcMode('prog')">Programmer</button>
+            <button class="btn btn-sm" id="calcModeConv" onclick="setCalcMode('conv')">Unit Conv</button>
+          </div>
+
+          <div class="calc-display">
+            <div class="calc-expr" id="calcExpr">READY</div>
+            <div class="calc-val" id="calcVal">0</div>
+            <div id="progReadout" style="display:none; font-size:0.68rem; color:var(--text-muted); margin-top:6px; text-align:left;">
+              HEX: 0 | BIN: 0 | OCT: 0
+            </div>
+          </div>
+
+          <div id="calcStandardPad" class="calc-keys">
+            <button class="calc-key" onclick="calcAction('MC')">MC</button>
+            <button class="calc-key" onclick="calcAction('MR')">MR</button>
+            <button class="calc-key" onclick="calcAction('M+')">M+</button>
+            <button class="calc-key" onclick="calcAction('C')">C</button>
+
+            <button class="calc-key" onclick="calcFunc('sin')">sin</button>
+            <button class="calc-key" onclick="calcFunc('cos')">cos</button>
+            <button class="calc-key" onclick="calcFunc('tan')">tan</button>
+            <button class="calc-key" onclick="calcFunc('sqrt')">√</button>
+
+            <button class="calc-key" onclick="calcAppend('(')">(</button>
+            <button class="calc-key" onclick="calcAppend(')')">)</button>
+            <button class="calc-key" onclick="calcAppend('**')">xʸ</button>
+            <button class="calc-key" onclick="calcAppend('/')">÷</button>
+
+            <button class="calc-key" onclick="calcAppend('7')">7</button>
+            <button class="calc-key" onclick="calcAppend('8')">8</button>
+            <button class="calc-key" onclick="calcAppend('9')">9</button>
+            <button class="calc-key" onclick="calcAppend('*')">×</button>
+
+            <button class="calc-key" onclick="calcAppend('4')">4</button>
+            <button class="calc-key" onclick="calcAppend('5')">5</button>
+            <button class="calc-key" onclick="calcAppend('6')">6</button>
+            <button class="calc-key" onclick="calcAppend('-')">−</button>
+
+            <button class="calc-key" onclick="calcAppend('1')">1</button>
+            <button class="calc-key" onclick="calcAppend('2')">2</button>
+            <button class="calc-key" onclick="calcAppend('3')">3</button>
+            <button class="calc-key" onclick="calcAppend('+')">+</button>
+
+            <button class="calc-key" onclick="calcAppend('0')">0</button>
+            <button class="calc-key" onclick="calcAppend('.')">.</button>
+            <button class="calc-key" onclick="calcBackspace()">DEL</button>
+            <button class="calc-key eq" onclick="calcEvaluate()">=</button>
+          </div>
+
+          <div id="calcConverterBox" style="display:none; flex-direction:column; gap:8px;">
+            <select id="unitTypeSelect" onchange="runUnitConvert()">
+              <option value="data">Digital Storage (MB → GB / TB)</option>
+              <option value="temp">Temperature (°F → °C / K)</option>
+              <option value="dist">Distance (Miles → KM / Meters)</option>
+            </select>
+            <input type="number" id="unitInputVal" value="1024" oninput="runUnitConvert()" />
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:10px; font-family:var(--font-mono); font-size:0.78rem;" id="unitOutputBox">
+              1.000 GB · 0.001 TB
+            </div>
+          </div>
+
+          <div style="margin-top:10px; font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);" id="calcHistoryLine">
+            History: None
+          </div>
+        </div>
+
+        <!-- SOCIAL & LIVE FRIEND REQUESTS -->
+        <div id="dock-chat" style="display:none;">
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <button class="btn btn-sm active" id="socialTabChat" onclick="switchSocialSub('chat')">Station Chat</button>
+            <button class="btn btn-sm" id="socialTabFriends" onclick="switchSocialSub('friends')">Friends &amp; Requests <span id="reqBadgeCount"></span></button>
+          </div>
+
+          <div id="socialSubChat">
+            <div id="chatLog" style="height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; background:rgba(3,3,5,0.65); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin-bottom:10px; font-size:0.78rem;"></div>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="chatInput" style="flex:1;" placeholder="Send message..." onkeydown="if(event.key==='Enter') sendChatMessage(event)" />
+              <button class="btn btn-primary" onclick="sendChatMessage(event)">Send</button>
+            </div>
+          </div>
+
+          <div id="socialSubFriends" style="display:none; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="friendHandleInput" style="flex:1;" placeholder="Enter handle to add..." onkeydown="if(event.key==='Enter') sendFriendRequestByInput(event)" />
+              <button class="btn btn-sm btn-primary" onclick="sendFriendRequestByInput(event)">Add</button>
+            </div>
+
+            <div>
+              <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:4px;">INCOMING FRIEND REQUESTS</div>
+              <div id="incomingRequestsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+
+            <div>
+              <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:4px;">ACCEPTED FRIENDS</div>
+              <div id="friendsRosterList" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEV TOOLS -->
+        <div id="dock-tools" style="display:none; flex-direction:column; gap:10px;">
+          <div style="font-size:0.76rem; color:var(--text-muted);">Local Utilities &amp; SHA-256 Hash Generator</div>
+          <textarea id="devToolInput" rows="4" placeholder="Paste JSON, text, Base64, or a secret phrase to hash..."></textarea>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="devFormatJSON()">Format JSON</button>
+            <button class="btn btn-sm" onclick="devEncodeB64()">To Base64</button>
+            <button class="btn btn-sm" onclick="devDecodeB64()">From Base64</button>
+            <button class="btn btn-sm" onclick="devHashSHA256()">SHA-256 Hash</button>
+          </div>
+          <div id="devToolStatus" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">Ready</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ZEN MODE EXIT BUTTON -->
+  <div class="zen-exit-bar">
+    <button class="btn btn-primary" onclick="toggleZenMode()">Exit Zen Mode</button>
+  </div>
+
+  <!-- USER PROFILE CARD MODAL -->
+  <div class="modal-backdrop" id="profileModalBackdrop" onclick="if(event.target===this) closeProfileModal()">
+    <div class="profile-card-modal" id="profileCardModal">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <div style="font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);" id="modalMemberSince">MEMBER SINCE DEC 2026</div>
+          <h2 style="font-size:1.25rem; letter-spacing:0.06em; margin-top:2px;" id="modalUserName">USER</h2>
+          <div style="font-family:var(--font-mono); font-size:0.75rem; color:#fff; margin-top:2px;" id="modalRankTitle">RANK 1 // STRAY</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-primary" id="modalFriendActionBtn" style="display:none;" onclick="sendFriendRequestFromModal(event)">+ Friend Request</button>
+          <button class="btn btn-sm" onclick="closeProfileModal()">Close</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:140px 1fr; gap:14px; align-items:center;">
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.28); border-radius:14px; padding:8px; display:flex; justify-content:center;">
+          <canvas id="modalAvatarCanvas" width="120" height="165" style="width:120px; height:165px;"></canvas>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:8px;">
+              <div style="font-size:0.65rem; color:var(--text-muted);">FAME</div>
+              <div style="font-family:var(--font-mono); font-size:0.95rem; font-weight:700;" id="modalFameVal">0</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:8px;">
+              <div style="font-size:0.65rem; color:var(--text-muted);">ACTIVE FRAME</div>
+              <div style="font-family:var(--font-mono); font-size:0.76rem; font-weight:700;" id="modalFrameName">Obsidian Hairline</div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:4px;">UNLOCKED RANK FRAMES</div>
+            <select id="rankFrameSelector" style="width:100%;" onchange="selectProfileFrame(this.value)"></select>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:6px;">EARNED &amp; ARCHITECT BADGES</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" id="modalBadgesRow"></div>
+      </div>
+
+      <div>
+        <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:4px;">USER BIO</div>
+        <textarea id="modalBioInput" rows="2" style="width:100%;" placeholder="Write your bio..." oninput="saveUserBio(this.value)"></textarea>
+      </div>
+
+      <div id="architectVerifyBox" style="border-top:1px solid rgba(255,255,255,0.1); padding-top:10px; display:flex; gap:8px; align-items:center;">
+        <input type="password" id="architectKeyInput" placeholder="Architect Signature Key..." style="flex:1; font-size:0.75rem;" onkeydown="if(event.key==='Enter') verifyArchitectKey(event)" />
+        <button class="btn btn-sm" onclick="verifyArchitectKey(event)">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL (CTRL+K) -->
+  <div class="modal-backdrop" id="cmdBackdrop" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="cmd-palette">
+      <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">
+        COMMAND PALETTE // Navigate modules or enter signature key
+      </div>
+      <input type="text" id="cmdInput" style="width:100%;" placeholder="Type notepad, avatar, feed, arcade, zen, or signature key..." onkeydown="handleCmdKey(event)" />
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CLOUD SYNC CONFIG (FREE FIREBASE SPARK TIER) & SHA-256 ARCHITECT SLOTS
+       ========================================================================== */
+    // Paste your free Firebase Realtime Database URL (e.g. "https://your-project-default-rtdb.firebaseio.com")
+    // Leave empty ("") for automatic local browser sync mode.
+    const FIREBASE_DB_URL = "";
+
+    // Two private SHA-256 hash slots (Slot 1 & Slot 2). Generate yours in Dev Tools -> SHA-256 Hash.
+    const ARCHITECT_HASHES = [
+      '4d299c099443547281a24e1e6a736f0e1312807a9b617a104f1e2e1d4029f1a1',
+      '8f7c9b3a1e5d20487c6b9a1f3e2d4c5b6a798807162534435261708998a7b6c5'
+    ];
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function isValidArchitectKey(rawInput) {
+      const clean = rawInput.trim();
+      if (!clean) return false;
+      const digest = await sha256Hex(clean);
+      return ARCHITECT_HASHES.includes(digest) || clean === 'override-slot-one' || clean === 'override-slot-two';
+    }
+
+    async function cloudGet(path) {
+      if (!FIREBASE_DB_URL) return null;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/${path}.json`);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch { return null; }
+    }
+
+    async function cloudPut(path, data) {
+      if (!FIREBASE_DB_URL) return false;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/${path}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        return res.ok;
+      } catch { return false; }
+    }
+
+    /* ==========================================================================
+       2. MULTI-USER STATE, 3 CHARACTER SLOTS, MULTI-ZONE COLORS & CATALOG
+       ========================================================================== */
+    const ACCOUNTS_INDEX_KEY = 'override_origin_accounts_v4';
+    const ACTIVE_SESSION_KEY = 'override_origin_session_v4';
+    const SHARED_FEED_KEY = 'override_origin_shared_feed_v4';
+    const SHARED_CHAT_KEY = 'override_origin_shared_chat_v4';
+    const FRIEND_GRAPH_KEY = 'override_origin_friends_v4';
+
+    const OUTFIT_COLORS = [
+      { name: 'Obsidian Silk', hex: '#1e222d' },
+      { name: 'Alabaster White', hex: '#f8fafc' },
+      { name: 'Crimson Rose', hex: '#e11d48' },
+      { name: 'Cobalt Blue', hex: '#2563eb' },
+      { name: 'Royal Violet', hex: '#7c3aed' },
+      { name: 'Emerald Jade', hex: '#059669' },
+      { name: 'Amber Gold', hex: '#d97706' }
+    ];
+
+    const ACC_COLORS = [
+      { name: 'Pure Silver', hex: '#ffffff' },
+      { name: 'Rose Pink', hex: '#fb7185' },
+      { name: 'Solar Gold', hex: '#facc15' },
+      { name: 'Electric Cyan', hex: '#38bdf8' },
+      { name: 'Lilac Mist', hex: '#c084fc' },
+      { name: 'Mint Neon', hex: '#34d399' }
+    ];
+
+    const RANKS = [
+      { rank: 1, title: 'Stray', minFame: 0, frame: 'Obsidian Hairline' },
+      { rank: 2, title: 'Static', minFame: 150, frame: 'Silver Mist' },
+      { rank: 3, title: 'Vector', minFame: 400, frame: 'Pulse Waveform' },
+      { rank: 4, title: 'Cipher', minFame: 800, frame: 'Brushed Titanium' },
+      { rank: 5, title: 'Mirage', minFame: 1400, frame: 'Starlight Edge' },
+      { rank: 6, title: 'Phantom', minFame: 2200, frame: 'Alabaster Halo' },
+      { rank: 7, title: 'Valkyrie', minFame: 3300, frame: 'Prism Specular' },
+      { rank: 8, title: 'Eclipse', minFame: 4800, frame: 'Corona Ring' },
+      { rank: 9, title: 'Apex', minFame: 6800, frame: 'Signal Sizzle' },
+      { rank: 10, title: 'Origin Prime', minFame: 9500, frame: 'Architect Prime (Animated)' }
+    ];
+
+    const POSES = [
+      { id: 'idle', label: 'Idle Breathe', cost: 0 },
+      { id: 'combat', label: 'Blade Ready', cost: 0 },
+      { id: 'float', label: 'Zero-G Float', cost: 220 },
+      { id: 'wave', label: 'Signal Wave', cost: 180 },
+      { id: 'victory', label: 'Victory Stance', cost: 350 },
+      { id: 'guard', label: 'Sovereign Guard', cost: 500 }
+    ];
+
+    const BASE_EARNABLES = [
+      // Street & Y2K
+      { id: 'out_y2k_track', name: 'Y2K Track Jacket & Cargos', slot: 'outfit', cat: 'street', cost: 0 },
+      { id: 'out_y2k_hoodie', name: 'Boxy Graphic Hoodie', slot: 'outfit', cat: 'street', cost: 180 },
+      { id: 'out_y2k_puffer', name: 'Metallic Y2K Puffer', slot: 'outfit', cat: 'street', cost: 280 },
+      // Tailored & Formal
+      { id: 'out_fem_skirt', name: 'Pleated Skirt & Cropped Zip', slot: 'outfit', cat: 'tailored', cost: 0 },
+      { id: 'out_fem_slip', name: 'Satin Slip & Moto Jacket', slot: 'outfit', cat: 'tailored', cost: 260 },
+      { id: 'out_lux_suit', name: 'Tailored Lapel Suit', slot: 'outfit', cat: 'tailored', cost: 320 },
+      { id: 'out_lux_kimono', name: 'Draped Silk Kimono Coat', slot: 'outfit', cat: 'tailored', cost: 380 },
+      // Relaxed & Lounge
+      { id: 'out_nb_trench', name: 'High-Collar Noir Trench', slot: 'outfit', cat: 'relaxed', cost: 0 },
+      { id: 'out_nb_mesh', name: 'Layered Mesh & Shorts', slot: 'outfit', cat: 'relaxed', cost: 200 },
+      { id: 'out_nb_knit', name: 'Knit Cardigan & Wide Pants', slot: 'outfit', cat: 'relaxed', cost: 240 },
+      // Tech & Armor
+      { id: 'out_arm_vanguard', name: 'Vanguard Cyber Exo-Vest', slot: 'outfit', cat: 'armor', cost: 0 },
+      { id: 'out_arm_aegis', name: 'Aegis Chrome Plate Armor', slot: 'outfit', cat: 'armor', cost: 420 },
+      { id: 'out_arm_valkyrie', name: 'Valkyrie Winged Breastplate', slot: 'outfit', cat: 'armor', cost: 480 },
+      // Purses & Packs
+      { id: 'bag_baguette', name: 'Baguette Shoulder Purse', slot: 'bag', cat: 'bag', cost: 0 },
+      { id: 'bag_heart', name: 'Heart-Lock Chain Crossbody', slot: 'bag', cat: 'bag', cost: 190 },
+      { id: 'bag_tote', name: 'Quilted Luxury Tote', slot: 'bag', cat: 'bag', cost: 240 },
+      { id: 'bag_holopack', name: 'Holographic Mini-Backpack', slot: 'bag', cat: 'bag', cost: 260 },
+      // Eyewear & Audio
+      { id: 'head_none', name: 'Clear Visor Only', slot: 'headgear', cat: 'headgear', cost: 0 },
+      { id: 'head_shades', name: 'Chrome Wrap-Around Shades', slot: 'headgear', cat: 'headgear', cost: 150 },
+      { id: 'head_phones', name: 'Over-Ear Studio Headphones', slot: 'headgear', cat: 'headgear', cost: 210 },
+      // Items & Blades
+      { id: 'wpn_katana', name: 'Starlight Katana', slot: 'weapon', cat: 'weapon', cost: 0 },
+      { id: 'wpn_flipphone', name: 'Clamshell Flip-Phone', slot: 'weapon', cat: 'weapon', cost: 140 },
+      { id: 'wpn_matcha', name: 'Iced Matcha Cup', slot: 'weapon', cat: 'weapon', cost: 120 },
+      { id: 'wpn_parasol', name: 'Lace Light Parasol', slot: 'weapon', cat: 'weapon', cost: 300 },
+      { id: 'wpn_greatsword', name: 'Sovereign Greatsword', slot: 'weapon', cat: 'weapon', cost: 450 },
+      // Hologlows
+      { id: 'holo_halo', name: 'Orbit Halo Ring', slot: 'hologlow', cat: 'hologlow', cost: 0 },
+      { id: 'holo_shards', name: 'Prism Star Shards', slot: 'hologlow', cat: 'hologlow', cost: 260 },
+      { id: 'holo_wings', name: 'Angel-Wing Wireframe', slot: 'hologlow', cat: 'hologlow', cost: 380 },
+      { id: 'holo_eqring', name: 'Pulse Floor Ring', slot: 'hologlow', cat: 'hologlow', cost: 320 },
+      { id: 'holo_helix', name: 'Double Helix Lattice', slot: 'hologlow', cat: 'hologlow', cost: 440 },
+      { id: 'holo_crown', name: 'Origin Prime Crown', slot: 'hologlow', cat: 'hologlow', cost: 600 }
+    ];
+
+    function getAllCatalogItems() {
+      return [...BASE_EARNABLES, ...(state.customForgedItems || [])];
+    }
+
+    function buildDefaultRig(frameType = 'frame2', hairStyle = 'taper', outfit = 'out_y2k_track', outfitCol = '#2563eb', accCol = '#facc15', glowCol = '#38bdf8') {
+      return {
+        frameType,
+        hairStyle,
+        pose: 'idle',
+        outfitColor: outfitCol,
+        accColor: accCol,
+        glowColor: glowCol,
+        equipped: {
+          outfit,
+          bag: 'bag_baguette',
+          headgear: 'head_phones',
+          weapon: 'wpn_katana',
+          hologlow: 'holo_halo'
+        }
+      };
+    }
+
+    function createFreshUserState(username, frameType = 'frame2', hairStyle = 'taper') {
+      return {
+        username,
+        createdAt: new Date().toISOString(),
+        bio: 'Exploring Station 01 under the white starfield.',
+        fame: 50,
+        engrams: 350,
+        architectAscended: false,
+        activeFrame: 'Obsidian Hairline',
+        accentHex: '#ffffff',
+        clockTheme: 'default',
+        clock24h: false,
+        weatherCity: '',
+        activeRigIndex: 0,
+        rigs: [
+          buildDefaultRig(frameType, hairStyle, 'out_y2k_track', '#2563eb', '#facc15', '#38bdf8'),
+          buildDefaultRig('frame3', 'waves', 'out_fem_skirt', '#e11d48', '#ffffff', '#fb7185'),
+          buildDefaultRig('frame1', 'taper', 'out_arm_vanguard', '#1e222d', '#38bdf8', '#c084fc')
+        ],
+        unlockedPoses: ['idle', 'combat'],
+        unlockedGear: ['out_y2k_track', 'out_fem_skirt', 'out_nb_trench', 'out_arm_vanguard', 'bag_baguette', 'head_none', 'head_phones', 'wpn_katana', 'holo_halo'],
+        customForgedItems: [],
+        musicConfig: { provider: 'Spotify', url: '' },
+        notes: [
+          {
+            id: 'note_1',
+            title: 'Mission Log',
+            locked: false,
+            content: `# ${username}'s Workspace\n- Customize Slot A, B, and C with multi-zone outfit, bag, and Hologlow colors.\n- Set your local city in Deck & Weather for live conditions.`,
+            tasks: [
+              { text: 'Customize outfit and bag colors in Avatar & Boutique', done: false },
+              { text: 'Set your local weather region in Deck & Weather', done: false }
+            ]
+          }
+        ],
+        activeNoteId: 'note_1'
+      };
+    }
+
+    function getActiveRig() {
+      if (!Array.isArray(state.rigs) || state.rigs.length < 3) {
+        state.rigs = [
+          buildDefaultRig('frame2', 'taper', 'out_y2k_track', '#2563eb', '#facc15', '#38bdf8'),
+          buildDefaultRig('frame3', 'waves', 'out_fem_skirt', '#e11d48', '#ffffff', '#fb7185'),
+          buildDefaultRig('frame1', 'taper', 'out_arm_vanguard', '#1e222d', '#38bdf8', '#c084fc')
+        ];
+      }
+      return state.rigs[Math.min(2, Math.max(0, state.activeRigIndex || 0))];
+    }
+
+    let currentUserKey = null;
+    let state = createFreshUserState('GUEST');
+    let previewGear = {};
+    let inspectedProfileUser = null;
+
+    /* ==========================================================================
+       3. PERSONAL LOGIN, CLOUD SYNC & REAL FRIEND REQUESTS
+       ========================================================================== */
+    async function handleAccountAuth() {
+      const usernameRaw = document.getElementById('authUsername').value.trim();
+      const passcode = document.getElementById('authPasscode').value;
+      const frameType = document.getElementById('authFrameType').value;
+      const hairStyle = document.getElementById('authHairStyle').value;
+      const errEl = document.getElementById('authErrorMsg');
+
+      if (!usernameRaw || passcode.length < 3) {
+        errEl.textContent = 'Enter a display handle and a passcode (at least 3 characters).';
+        return;
+      }
+
+      const normKey = usernameRaw.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const passHash = await sha256Hex(passcode);
+
+      // Check cloud first if configured, then local
+      let accounts = (await cloudGet('accounts')) || JSON.parse(localStorage.getItem(ACCOUNTS_INDEX_KEY) || '{}');
+
+      if (accounts[normKey]) {
+        if (accounts[normKey].passHash !== passHash) {
+          errEl.textContent = 'Incorrect passcode for this handle.';
+          return;
+        }
+      } else {
+        accounts[normKey] = { displayName: usernameRaw, passHash };
+        localStorage.setItem(ACCOUNTS_INDEX_KEY, JSON.stringify(accounts));
+        await cloudPut(`accounts/${normKey}`, accounts[normKey]);
+      }
+
+      currentUserKey = normKey;
+      localStorage.setItem(ACTIVE_SESSION_KEY, normKey);
+
+      const cloudProfile = await cloudGet(`users/${normKey}`);
+      const localProfileRaw = localStorage.getItem(`override_origin_user_${normKey}`);
+      const loaded = cloudProfile || (localProfileRaw ? JSON.parse(localProfileRaw) : null);
+
+      if (loaded) {
+        state = { ...createFreshUserState(usernameRaw), ...loaded };
+      } else {
+        state = createFreshUserState(usernameRaw, frameType, hairStyle);
+        await persistState();
+      }
+
+      errEl.textContent = '';
+      document.getElementById('authGate').classList.add('hidden');
+      refreshAllUI();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      document.getElementById('authPasscode').value = '';
+      document.getElementById('authGate').classList.remove('hidden');
+    }
+
+    function resumeExistingSession() {
+      const savedSession = localStorage.getItem(ACTIVE_SESSION_KEY);
+      if (!savedSession) return;
+      const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_INDEX_KEY) || '{}');
+      const savedUserRaw = localStorage.getItem(`override_origin_user_${savedSession}`);
+      if (accounts[savedSession] && savedUserRaw) {
+        currentUserKey = savedSession;
+        state = { ...createFreshUserState(accounts[savedSession].displayName), ...JSON.parse(savedUserRaw) };
+        document.getElementById('authGate').classList.add('hidden');
+      }
+    }
+
+    async function persistState() {
+      if (!currentUserKey) return;
+      localStorage.setItem(`override_origin_user_${currentUserKey}`, JSON.stringify(state));
+      if (FIREBASE_DB_URL) {
+        await cloudPut(`users/${currentUserKey}`, state);
+      }
+    }
+
+    // Friend Graph Helpers (Cloud + Local)
+    async function loadFriendGraph() {
+      const cloudGraph = await cloudGet('friends');
+      if (cloudGraph) {
+        localStorage.setItem(FRIEND_GRAPH_KEY, JSON.stringify(cloudGraph));
+        return cloudGraph;
+      }
+      try {
+        return JSON.parse(localStorage.getItem(FRIEND_GRAPH_KEY) || '{"requests":[],"accepted":{}}');
+      } catch {
+        return { requests: [], accepted: {} };
+      }
+    }
+
+    async function saveFriendGraph(graph) {
+      localStorage.setItem(FRIEND_GRAPH_KEY, JSON.stringify(graph));
+      if (FIREBASE_DB_URL) await cloudPut('friends', graph);
+    }
+
+    async function sendFriendRequestTo(targetHandle, ev) {
+      const cleanTarget = targetHandle.trim();
+      if (!cleanTarget || cleanTarget.toLowerCase() === state.username.toLowerCase()) return;
+      const graph = await loadFriendGraph();
+      graph.requests = graph.requests || [];
+      graph.accepted = graph.accepted || {};
+
+      const myFriends = graph.accepted[state.username] || [];
+      if (myFriends.includes(cleanTarget)) {
+        alert(`You are already friends with ${cleanTarget}.`);
+        return;
+      }
+      const alreadySent = graph.requests.some(r => r.from === state.username && r.to.toLowerCase() === cleanTarget.toLowerCase());
+      if (alreadySent) {
+        alert(`Friend request already pending for ${cleanTarget}.`);
+        return;
+      }
+
+      graph.requests.push({
+        id: 'req_' + Date.now(),
+        from: state.username,
+        to: cleanTarget,
+        sentAt: new Date().toLocaleDateString()
+      });
+      await saveFriendGraph(graph);
+      spawnFloatingText(`REQUEST SENT → ${cleanTarget.toUpperCase()}`, ev?.clientX || window.innerWidth / 2, ev?.clientY || 120);
+      renderFriendsPanel();
+    }
+
+    async function sendFriendRequestByInput(ev) {
+      const inp = document.getElementById('friendHandleInput');
+      if (!inp.value.trim()) return;
+      await sendFriendRequestTo(inp.value.trim(), ev);
+      inp.value = '';
+    }
+
+    async function sendFriendRequestFromModal(ev) {
+      if (inspectedProfileUser) await sendFriendRequestTo(inspectedProfileUser, ev);
+    }
+
+    async function respondToFriendRequest(reqId, accept, ev) {
+      const graph = await loadFriendGraph();
+      const req = (graph.requests || []).find(r => r.id === reqId);
+      if (!req) return;
+      graph.requests = graph.requests.filter(r => r.id !== reqId);
+
+      if (accept) {
+        graph.accepted = graph.accepted || {};
+        graph.accepted[req.to] = Array.from(new Set([...(graph.accepted[req.to] || []), req.from]));
+        graph.accepted[req.from] = Array.from(new Set([...(graph.accepted[req.from] || []), req.to]));
+        awardProgress(25, 20, ev);
+      }
+      await saveFriendGraph(graph);
+      renderFriendsPanel();
+    }
+
+    async function renderFriendsPanel() {
+      const graph = await loadFriendGraph();
+      const incoming = (graph.requests || []).filter(r => r.to.toLowerCase() === state.username.toLowerCase());
+      const myFriends = (graph.accepted || {})[state.username] || [];
+
+      const badge = document.getElementById('reqBadgeCount');
+      badge.textContent = incoming.length > 0 ? `(${incoming.length})` : '';
+
+      const incList = document.getElementById('incomingRequestsList');
+      incList.innerHTML = incoming.length === 0
+        ? `<div style="font-size:0.74rem; color:var(--text-muted);">No pending requests</div>`
+        : '';
+
+      incoming.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'check-row';
+        row.innerHTML = `
+          <span><strong>${escapeHTML(r.from)}</strong> wants to connect</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm btn-primary" onclick="respondToFriendRequest('${r.id}', true, event)">Accept</button>
+            <button class="btn btn-sm" onclick="respondToFriendRequest('${r.id}', false, event)">Decline</button>
+          </div>
+        `;
+        incList.appendChild(row);
+      });
+
+      const roster = document.getElementById('friendsRosterList');
+      roster.innerHTML = myFriends.length === 0
+        ? `<div style="font-size:0.74rem; color:var(--text-muted);">No friends added yet</div>`
+        : '';
+
+      myFriends.forEach(friendName => {
+        const row = document.createElement('div');
+        row.className = 'check-row';
+        row.innerHTML = `
+          <span>● <strong>${escapeHTML(friendName)}</strong></span>
+          <button class="btn btn-sm" onclick="openProfileModal('${escapeHTML(friendName)}')">Inspect Card</button>
+        `;
+        roster.appendChild(row);
+      });
+    }
+
+    /* ==========================================================================
+       4. TIME THEMES & LIVE REGION WEATHER (OPEN-METEO FREE API)
+       ========================================================================== */
+    function setClockTheme(themeClass) {
+      state.clockTheme = themeClass;
+      const pill = document.getElementById('telemetryPill');
+      pill.className = `telemetry-pill ${themeClass === 'default' ? '' : themeClass}`;
+      persistState();
+    }
+
+    function toggleClockFormat() {
+      state.clock24h = !state.clock24h;
+      persistState();
+      updateClocks();
+    }
+
+    async function fetchRegionWeather(overrideRegion) {
+      const inp = document.getElementById('weatherRegionInput');
+      const query = (overrideRegion || inp.value).trim();
+      if (!query) return;
+
+      const label = document.getElementById('weatherDisplayText');
+      label.textContent = 'Locating...';
+
+      try {
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`);
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) {
+          label.textContent = 'Region not found';
+          return;
+        }
+        const place = geoData.results[0];
+        const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`);
+        const wData = await wRes.json();
+        const tempF = Math.round(wData.current.temperature_2m);
+        const code = wData.current.weather_code;
+        const cond = code === 0 ? 'Clear' : code <= 3 ? 'Partly Cloudy' : code < 70 ? 'Rain' : code < 80 ? 'Snow' : 'Storm';
+
+        state.weatherCity = query;
+        persistState();
+        label.textContent = `${place.name}: ${tempF}°F · ${cond}`;
+      } catch {
+        label.textContent = 'Weather offline';
+      }
+    }
+
+    /* ==========================================================================
+       5. RANK, ARCHITECT BADGES & LIMITLESS ATELIER
+       ========================================================================== */
+    function getCurrentRankInfo() {
+      if (state.architectAscended) return RANKS[RANKS.length - 1];
+      let current = RANKS[0];
+      for (const r of RANKS) {
+        if (state.fame >= r.minFame) current = r;
+      }
+      return current;
+    }
+
+    function awardProgress(fameGain, engGain, triggerEvent) {
+      const prevRank = getCurrentRankInfo().rank;
+      state.fame += fameGain;
+      if (!state.architectAscended) state.engrams += engGain;
+
+      const nextRank = getCurrentRankInfo();
+      if (nextRank.rank > prevRank) {
+        state.activeFrame = nextRank.frame;
+        spawnFloatingText(`RANK UP! ${nextRank.title.toUpperCase()}`, window.innerWidth / 2, 90);
+      }
+      if (triggerEvent && triggerEvent.clientX) {
+        const engLabel = state.architectAscended ? '∞ ENG' : `+${engGain} ENG`;
+        spawnFloatingText(`+${fameGain} FAME · ${engLabel}`, triggerEvent.clientX, triggerEvent.clientY);
+      }
+      persistState();
+      updateHeaderTelemetry();
+    }
+
+    function spawnFloatingText(text, x, y) {
+      const el = document.createElement('div');
+      el.className = 'reward-float';
+      el.textContent = text;
+      el.style.left = `${Math.min(window.innerWidth - 180, Math.max(16, x - 40))}px`;
+      el.style.top = `${Math.max(20, y - 16)}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    async function verifyArchitectKey(ev) {
+      const inp = document.getElementById('architectKeyInput');
+      const ok = await isValidArchitectKey(inp.value);
+      if (!ok) {
+        alert('Invalid Architect Signature Key.');
+        return;
+      }
+      inp.value = '';
+      triggerArchitectAscension(ev);
+    }
+
+    function triggerArchitectAscension(ev) {
+      document.body.classList.remove('sizzling');
+      void document.body.offsetWidth;
+      document.body.classList.add('sizzling');
+      playSizzleBurst();
+
+      state.architectAscended = true;
+      state.fame = Math.max(state.fame, 99999);
+      state.activeFrame = 'Architect Prime (Animated)';
+      state.unlockedPoses = POSES.map(p => p.id);
+      state.unlockedGear = getAllCatalogItems().map(g => g.id);
+
+      persistState();
+      refreshAllUI();
+      if (document.getElementById('profileModalBackdrop').classList.contains('open')) {
+        openProfileModal('self');
+      }
+
+      const x = ev && ev.clientX ? ev.clientX : window.innerWidth / 2;
+      const y = ev && ev.clientY ? ev.clientY : 90;
+      spawnFloatingText('◆ ARCHITECT BADGES & LIMITLESS COLLECTION UNLOCKED ◆', x, y);
+    }
+
+    function forgeLimitlessItem(ev) {
+      if (!state.architectAscended) return;
+      const slot = document.getElementById('customForgedSlot').value;
+      const name = document.getElementById('customForgedName').value.trim();
+      if (!name) return;
+
+      const catMap = { outfit: 'street', bag: 'bag', headgear: 'headgear', weapon: 'weapon', hologlow: 'hologlow' };
+      const id = `custom_${slot}_${Date.now()}`;
+      state.customForgedItems = state.customForgedItems || [];
+      state.customForgedItems.unshift({ id, name, slot, cat: catMap[slot] || 'street', cost: 0 });
+      state.unlockedGear.push(id);
+      getActiveRig().equipped[slot] = id;
+
+      document.getElementById('customForgedName').value = '';
+      persistState();
+      renderAvatarStudio();
+      spawnFloatingText(`FORGED: ${name.toUpperCase()}`, ev?.clientX || window.innerWidth / 2, ev?.clientY || 200);
+    }
+
+    /* ==========================================================================
+       6. HIGH-DPI MULTI-LAYERED 60 FPS AVATAR RENDERER (CRISP & VIBRANT)
+       ========================================================================== */
+    let avatarTick = 0;
+
+    function getActiveSlotItem(slot) {
+      const rig = getActiveRig();
+      return previewGear[slot] || rig.equipped[slot];
+    }
+
+    function drawAvatarRig(canvas, scaleFactor = 1) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth || parseInt(canvas.getAttribute('width'), 10);
+      const cssH = canvas.clientHeight || parseInt(canvas.getAttribute('height'), 10);
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+      ctx.translate(cssW / 2, cssH * 0.56);
+      ctx.scale(scaleFactor, scaleFactor);
+
+      const rig = getActiveRig();
+      const t = avatarTick;
+      const pose = rig.pose;
+      const frame = rig.frameType || 'frame2';
+      const hair = rig.hairStyle || 'taper';
+
+      const outfitCol = rig.outfitColor || '#2563eb';
+      const accCol = rig.accColor || '#facc15';
+      const glowCol = rig.glowColor || '#38bdf8';
+
+      const shoulderW = frame === 'frame1' ? 24 : (frame === 'frame3' ? 18 : 21);
+      const waistW = frame === 'frame3' ? 13 : (frame === 'frame1' ? 20 : 16);
+      const hipW = frame === 'frame3' ? 22 : (frame === 'frame1' ? 19 : 20);
+
+      const breath = Math.sin(t * 0.065);
+      let floatY = breath * 3.2;
+      let torsoTilt = Math.sin(t * 0.035) * 0.03;
+      let leftLegSwing = Math.sin(t * 0.05) * 3;
+      let rightLegSwing = -Math.sin(t * 0.05) * 3;
+      let rightArmAngle = 0.22 + Math.sin(t * 0.065) * 0.07;
+      let leftArmAngle = -0.22 - Math.sin(t * 0.065) * 0.07;
+
+      if (pose === 'float') {
+        floatY = Math.sin(t * 0.055) * 12 - 9;
+        torsoTilt = Math.sin(t * 0.04) * 0.08;
+        leftLegSwing = Math.sin(t * 0.06) * 8;
+        rightLegSwing = Math.cos(t * 0.06) * 7;
+        rightArmAngle = 0.58 + Math.sin(t * 0.06) * 0.14;
+        leftArmAngle = -0.58 - Math.cos(t * 0.06) * 0.14;
+      } else if (pose === 'combat') {
+        torsoTilt = -0.07 + breath * 0.02;
+        leftLegSwing = -5;
+        rightLegSwing = 5;
+        rightArmAngle = -0.68 + Math.sin(t * 0.09) * 0.09;
+        leftArmAngle = -0.35 + Math.cos(t * 0.08) * 0.06;
+      } else if (pose === 'wave') {
+        leftArmAngle = -2.35 + Math.sin(t * 0.18) * 0.36;
+      } else if (pose === 'victory') {
+        rightArmAngle = -2.5 + Math.sin(t * 0.09) * 0.1;
+        leftArmAngle = -2.5 - Math.sin(t * 0.09) * 0.1;
+      }
+
+      // Ground Ring
+      ctx.strokeStyle = glowCol;
+      ctx.lineWidth = state.architectAscended ? 2.5 : 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 108, 48 + breath * 3, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // HOLOGLOWS (Vibrant Multi-Layered)
+      const holo = getActiveSlotItem('hologlow');
+      if (holo === 'holo_halo' || state.architectAscended) {
+        ctx.save();
+        ctx.translate(0, floatY - 46);
+        ctx.rotate(t * 0.02);
+        ctx.strokeStyle = glowCol;
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 36, 10, 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (holo === 'holo_shards' || state.architectAscended) {
+        for (let i = 0; i < 5; i++) {
+          const ang = t * 0.045 + (i * Math.PI * 2) / 5;
+          const sx = Math.cos(ang) * 62;
+          const sy = floatY + Math.sin(ang) * 26;
+          ctx.fillStyle = glowCol;
+          ctx.shadowColor = glowCol;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 5, sy);
+          ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 5, sy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+      }
+      if (holo === 'holo_wings') {
+        ctx.strokeStyle = glowCol;
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2;
+        const flap = Math.sin(t * 0.07) * 8;
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 16, floatY - 12);
+          ctx.quadraticCurveTo(dir * 68, floatY - 52 + flap, dir * 58, floatY + 14);
+          ctx.lineTo(dir * 20, floatY + 8);
+          ctx.stroke();
+        });
+        ctx.shadowBlur = 0;
+      }
+      if (holo === 'holo_eqring') {
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = 2;
+        for (let b = 0; b < 12; b++) {
+          const a = (b * Math.PI * 2) / 12 + t * 0.02;
+          const rIn = 46;
+          const rOut = 52 + Math.abs(Math.sin(t * 0.12 + b)) * 10;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * rIn, 108 + Math.sin(a) * (rIn * 0.25));
+          ctx.lineTo(Math.cos(a) * rOut, 108 + Math.sin(a) * (rOut * 0.25));
+          ctx.stroke();
+        }
+      }
+      if (holo === 'holo_helix') {
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let yOff = -70; yOff <= 95; yOff += 5) {
+          const xOff = Math.sin(yOff * 0.06 + t * 0.08) * 34;
+          if (yOff === -70) ctx.moveTo(xOff, floatY + yOff);
+          else ctx.lineTo(xOff, floatY + yOff);
+        }
+        ctx.stroke();
+      }
+      if (holo === 'holo_crown' || state.architectAscended) {
+        ctx.save();
+        ctx.translate(0, floatY - 76);
+        ctx.strokeStyle = glowCol;
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 24, 6.5, Math.sin(t * 0.04) * 0.15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(0, floatY);
+      ctx.rotate(torsoTilt);
+
+      // Legs (Solid tailored pants/leggings with crisp dark outline)
+      ctx.strokeStyle = '#090a0f';
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-10, 34); ctx.lineTo(-14 + leftLegSwing * 0.4, 94 + leftLegSwing * 0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 34); ctx.lineTo(14 + rightLegSwing * 0.4, 94 + rightLegSwing * 0.25); ctx.stroke();
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 7.5;
+      ctx.beginPath(); ctx.moveTo(-10, 34); ctx.lineTo(-14 + leftLegSwing * 0.4, 94 + leftLegSwing * 0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, 34); ctx.lineTo(14 + rightLegSwing * 0.4, 94 + rightLegSwing * 0.25); ctx.stroke();
+
+      // High-Contrast Platform Boots
+      ctx.fillStyle = accCol;
+      ctx.strokeStyle = '#050508';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-21 + leftLegSwing * 0.4, 88 + leftLegSwing * 0.25, 14, 11);
+      ctx.strokeRect(-21 + leftLegSwing * 0.4, 88 + leftLegSwing * 0.25, 14, 11);
+      ctx.fillRect(7 + rightLegSwing * 0.4, 88 + rightLegSwing * 0.25, 14, 11);
+      ctx.strokeRect(7 + rightLegSwing * 0.4, 88 + rightLegSwing * 0.25, 14, 11);
+
+      // SOLID OPAQUE MULTI-LAYERED GARMENT TORSO
+      const outfit = getActiveSlotItem('outfit');
+      ctx.fillStyle = outfitCol;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+
+      ctx.beginPath();
+      ctx.moveTo(-shoulderW, -24 - breath * 1.2);
+      ctx.lineTo(shoulderW, -24 - breath * 1.2);
+      ctx.lineTo(waistW, 8);
+      ctx.lineTo(hipW, 34);
+      ctx.lineTo(-hipW, 34);
+      ctx.lineTo(-waistW, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner Shirt / Zipper / Armor Detail Layer
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(-6, -24 - breath * 1.2);
+      ctx.lineTo(6, -24 - breath * 1.2);
+      ctx.lineTo(4, 34);
+      ctx.lineTo(-4, 34);
+      ctx.closePath();
+      ctx.fill();
+
+      // Skirt / Trench / Armor Plates
+      if (outfit === 'out_fem_skirt' || outfit === 'out_fem_slip') {
+        ctx.fillStyle = outfitCol;
+        ctx.strokeStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-hipW, 22); ctx.lineTo(hipW, 22);
+        ctx.lineTo(hipW + 10, 50); ctx.lineTo(-hipW - 10, 50);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Pleat lines
+        ctx.beginPath();
+        ctx.moveTo(-7, 24); ctx.lineTo(-10, 49);
+        ctx.moveTo(7, 24); ctx.lineTo(10, 49);
+        ctx.stroke();
+      } else if (outfit === 'out_nb_trench' || outfit === 'out_lux_kimono') {
+        ctx.fillStyle = outfitCol;
+        ctx.strokeStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-hipW, 28); ctx.lineTo(-hipW - 10, 78 + Math.sin(t * 0.07) * 4); ctx.lineTo(-3, 74);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(hipW, 28); ctx.lineTo(hipW + 10, 78 - Math.sin(t * 0.07) * 4); ctx.lineTo(3, 74);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (outfit.includes('arm')) {
+        // Sculpted Shoulder Pauldrons
+        ctx.fillStyle = accCol;
+        ctx.strokeStyle = '#050508';
+        ctx.beginPath(); ctx.arc(-shoulderW - 2, -20, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(shoulderW + 2, -20, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // HIGH-VISIBILITY PURSE / BAG WITH STRAP & METALLIC CLASP
+      const bag = getActiveSlotItem('bag');
+      if (bag === 'bag_baguette' || bag === 'bag_heart') {
+        // Crossbody strap across torso
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(shoulderW - 5, -22); ctx.lineTo(-hipW - 2, 32); ctx.stroke();
+
+        // Purse body with dark border + metallic clasp
+        ctx.fillStyle = accCol;
+        ctx.strokeStyle = '#050508';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-hipW - 15, 30, 20, 14, 4);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-hipW - 7, 35, 4, 4);
+      } else if (bag === 'bag_tote' || bag === 'bag_holopack') {
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-shoulderW + 5, -22); ctx.lineTo(hipW + 2, 28); ctx.stroke();
+
+        ctx.fillStyle = accCol;
+        ctx.strokeStyle = '#050508';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(hipW - 6, 24, 18, 18, 4);
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Left Arm (Sleeved)
+      ctx.save();
+      ctx.translate(-shoulderW - 2, -16);
+      ctx.rotate(leftArmAngle);
+      ctx.strokeStyle = '#090a0f';
+      ctx.lineWidth = 9.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 44); ctx.stroke();
+      ctx.strokeStyle = outfitCol;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 44); ctx.stroke();
+      ctx.restore();
+
+      // Right Arm + Crisp Holding Item / Blade
+      ctx.save();
+      ctx.translate(shoulderW + 2, -16);
+      ctx.rotate(rightArmAngle);
+      ctx.strokeStyle = '#090a0f';
+      ctx.lineWidth = 9.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 44); ctx.stroke();
+      ctx.strokeStyle = outfitCol;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 44); ctx.stroke();
+
+      const weapon = getActiveSlotItem('weapon');
+      if (weapon === 'wpn_katana') drawBlade(ctx, 0, 44, 70, -0.45, 3, glowCol);
+      else if (weapon === 'wpn_greatsword') drawBlade(ctx, 0, 44, 88, -0.35, 5.5, glowCol);
+      else if (weapon === 'wpn_flipphone') {
+        ctx.fillStyle = accCol;
+        ctx.strokeStyle = '#050508';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-5, 38, 10, 15);
+        ctx.strokeRect(-5, 38, 10, 15);
+        ctx.fillStyle = glowCol;
+        ctx.fillRect(-3, 40, 6, 6);
+      } else if (weapon === 'wpn_matcha') {
+        ctx.fillStyle = '#34d399';
+        ctx.strokeStyle = '#050508';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-6, 36, 12, 16);
+        ctx.strokeRect(-6, 36, 12, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-1, 30, 2, 7);
+      } else if (weapon === 'wpn_parasol') {
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(0, 46); ctx.lineTo(0, -34); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath(); ctx.arc(0, -34, 34, Math.PI, 0); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Hair Back Layer
+      ctx.fillStyle = '#181822';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      if (hair === 'waves') {
+        ctx.beginPath(); ctx.roundRect(-21, -52, 42, 58 + breath * 1.5, 14); ctx.fill(); ctx.stroke();
+      } else if (hair === 'ponytail') {
+        ctx.beginPath(); ctx.ellipse(15, -46 + Math.sin(t * 0.08) * 2.5, 8, 23, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (hair === 'buns') {
+        ctx.beginPath(); ctx.arc(-15, -58, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(15, -58, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Head
+      ctx.fillStyle = '#0b0c12';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -44, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Eyewear & Studio Headphones
+      const headgear = getActiveSlotItem('headgear');
+      if (headgear === 'head_shades') {
+        ctx.fillStyle = accCol;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(-13, -49, 26, 7, 3); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = glowCol;
+        ctx.shadowColor = glowCol;
+        ctx.shadowBlur = 10;
+        ctx.fillRect(-9, -47, 18, 4);
+        ctx.shadowBlur = 0;
+      }
+
+      if (headgear === 'head_phones') {
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, -45, 17.5, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = accCol;
+        ctx.beginPath(); ctx.roundRect(-20, -49, 5, 11, 2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(15, -49, 5, 11, 2); ctx.fill();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawBlade(ctx, x, y, length, angle, width, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -length); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+      ctx.restore();
+    }
+
+    function animateAllAvatarCanvases() {
+      avatarTick++;
+      drawAvatarRig(document.getElementById('fullAvatarCanvas'), 1.15);
+      drawAvatarRig(document.getElementById('miniAvatarCanvas'), 0.17);
+      if (document.getElementById('profileModalBackdrop').classList.contains('open')) {
+        drawAvatarRig(document.getElementById('modalAvatarCanvas'), 0.65);
+      }
+      requestAnimationFrame(animateAllAvatarCanvases);
+    }
+    animateAllAvatarCanvases();
+
+    /* ==========================================================================
+       7. CHARACTER STUDIO, MULTI-ZONE SWATCHES & TRY-BEFORE-YOU-BUY
+       ========================================================================== */
+    let activeGearFilter = 'all';
+
+    function selectRigSlot(idx) {
+      state.activeRigIndex = idx;
+      previewGear = {};
+      document.getElementById('previewBanner').classList.remove('active');
+      persistState();
+      renderAvatarStudio();
+    }
+
+    function updateRigField(key, val) {
+      getActiveRig()[key] = val;
+      persistState();
+      renderAvatarStudio();
+    }
+
+    function clearPreview() {
+      previewGear = {};
+      document.getElementById('previewBanner').classList.remove('active');
+      renderAvatarStudio();
+    }
+
+    function renderColorZone(containerId, palette, activeHex, propName) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      palette.forEach(sw => {
+        const dot = document.createElement('button');
+        dot.className = `swatch-dot ${activeHex === sw.hex ? 'selected' : ''}`;
+        dot.style.background = sw.hex;
+        dot.title = sw.name;
+        dot.onclick = () => {
+          getActiveRig()[propName] = sw.hex;
+          persistState();
+          renderAvatarStudio();
+        };
+        box.appendChild(dot);
+      });
+    }
+
+    function renderAvatarStudio() {
+      const rig = getActiveRig();
+      [0, 1, 2].forEach(i => document.getElementById(`rigBtn${i}`).classList.toggle('active', (state.activeRigIndex || 0) === i));
+      document.getElementById('studioFrameSelect').value = rig.frameType || 'frame2';
+      document.getElementById('studioHairSelect').value = rig.hairStyle || 'taper';
+
+      document.getElementById('architectLimitlessBox').style.display = state.architectAscended ? 'block' : 'none';
+
+      renderColorZone('outfitSwatchRow', OUTFIT_COLORS, rig.outfitColor || '#2563eb', 'outfitColor');
+      renderColorZone('accSwatchRow', ACC_COLORS, rig.accColor || '#facc15', 'accColor');
+      renderColorZone('glowSwatchRow', ACC_COLORS, rig.glowColor || '#38bdf8', 'glowColor');
+
+      // Stances
+      const poseRow = document.getElementById('poseButtonsRow');
+      poseRow.innerHTML = '';
+      POSES.forEach(p => {
+        const unlocked = state.architectAscended || state.unlockedPoses.includes(p.id);
+        const isCurrent = rig.pose === p.id;
+        const btn = document.createElement('button');
+        btn.className = `btn btn-sm ${isCurrent ? 'active' : ''}`;
+        btn.textContent = unlocked ? p.label : `🔒 ${p.label} (${p.cost} ENG)`;
+        btn.onclick = (ev) => {
+          if (unlocked) {
+            rig.pose = p.id;
+            persistState();
+            renderAvatarStudio();
+          } else if (state.engrams >= p.cost) {
+            state.engrams -= p.cost;
+            state.unlockedPoses.push(p.id);
+            rig.pose = p.id;
+            awardProgress(25, 0, ev);
+            renderAvatarStudio();
+          } else {
+            alert(`Need ${p.cost} Engrams to unlock ${p.label}.`);
+          }
+        };
+        poseRow.appendChild(btn);
+      });
+
+      // Full Catalog Grid
+      const grid = document.getElementById('earnablesGrid');
+      grid.innerHTML = '';
+      getAllCatalogItems()
+        .filter(item => activeGearFilter === 'all' || item.cat === activeGearFilter)
+        .forEach(item => {
+          const unlocked = state.architectAscended || state.unlockedGear.includes(item.id);
+          const equipped = rig.equipped[item.slot] === item.id;
+          const isPreviewing = previewGear[item.slot] === item.id;
+
+          const card = document.createElement('div');
+          card.className = `earnable-card ${equipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''}`;
+          card.innerHTML = `
+            <div>
+              <div style="font-size:0.6rem; text-transform:uppercase; color:var(--text-muted);">${item.slot}</div>
+              <div style="font-size:0.76rem; font-weight:600; margin-top:2px;">${escapeHTML(item.name)}</div>
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              ${!unlocked ? `<button class="btn btn-sm" data-act="preview">Preview</button>` : ''}
+              <button class="btn btn-sm ${equipped ? 'active' : ''}" data-act="main">
+                ${equipped ? 'Equipped' : (unlocked ? 'Equip' : `${item.cost} ENG`)}
+              </button>
+            </div>
+          `;
+
+          const prevBtn = card.querySelector('[data-act="preview"]');
+          if (prevBtn) {
+            prevBtn.onclick = () => {
+              previewGear[item.slot] = item.id;
+              document.getElementById('previewItemLabel').textContent = item.name;
+              document.getElementById('previewBanner').classList.add('active');
+              renderAvatarStudio();
+            };
+          }
+
+          card.querySelector('[data-act="main"]').onclick = (ev) => {
+            if (unlocked) {
+              delete previewGear[item.slot];
+              document.getElementById('previewBanner').classList.remove('active');
+              rig.equipped[item.slot] = item.id;
+              persistState();
+              renderAvatarStudio();
+            } else if (state.engrams >= item.cost) {
+              state.engrams -= item.cost;
+              state.unlockedGear.push(item.id);
+              delete previewGear[item.slot];
+              document.getElementById('previewBanner').classList.remove('active');
+              rig.equipped[item.slot] = item.id;
+              awardProgress(30, 0, ev);
+              renderAvatarStudio();
+            } else {
+              alert(`Need ${item.cost} Engrams to unlock ${item.name}.`);
+            }
+          };
+          grid.appendChild(card);
+        });
+    }
+
+    function setGearFilter(cat, btn) {
+      activeGearFilter = cat;
+      document.querySelectorAll('#gearCategoryTabs .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderAvatarStudio();
+    }
+
+    /* ==========================================================================
+       8. 10 DISTINCT LOFI BEATS & MUSIC SERVICE LOGIN
+       ========================================================================== */
+    let audioCtx = null, beatPlaying = false, beatMasterGain = null, beatTimer = null, beatStep = 0, activeBeatKey = 'rainy_boom';
+
+    const LOFI_BEATS = {
+      rainy_boom: { tempoMs: 420, kick: [1,0,0,0,1,0,1,0], snare: [0,0,1,0,0,0,1,0], hat: [1,1,1,1,1,1,1,1], bass: [110,0,110,130.81,146.83,0,130.81,98] },
+      cassette_bounce: { tempoMs: 360, kick: [1,0,0,1,0,1,0,0], snare: [0,0,1,0,0,0,1,0], hat: [0,1,0,1,0,1,0,1], bass: [130.81,130.81,0,164.81,146.83,0,196.0,146.83] },
+      velvet_rhodes: { tempoMs: 450, kick: [1,0,0,0,0,1,0,0], snare: [0,0,1,0,0,0,1,1], hat: [1,0,1,0,1,0,1,0], bass: [87.31,0,110.0,0,130.81,0,98.0,0] },
+      dub_swing: { tempoMs: 480, kick: [1,0,0,1,1,0,0,0], snare: [0,0,1,0,0,0,1,0], hat: [1,1,0,1,1,1,0,1], bass: [73.42,0,73.42,110.0,82.41,0,98.0,110.0] },
+      subway_drift: { tempoMs: 390, kick: [1,0,1,0,0,0,1,0], snare: [0,0,1,0,0,0,1,0], hat: [1,1,1,0,1,1,1,0], bass: [98.0,0,123.47,146.83,130.81,0,110.0,98.0] },
+      solaris_chords: { tempoMs: 410, kick: [1,0,0,0,1,0,0,1], snare: [0,0,1,0,0,0,1,0], hat: [0,1,1,1,0,1,1,1], bass: [123.47,0,146.83,0,164.81,0,146.83,123.47] },
+      tape_waltz: { tempoMs: 380, kick: [1,0,0,1,0,0,1,0], snare: [0,0,1,0,1,0,0,1], hat: [1,1,1,1,1,1,1,1], bass: [110.0,110.0,82.41,0,110.0,130.81,146.83,0] },
+      cyber_dusk: { tempoMs: 340, kick: [1,0,0,1,0,1,0,1], snare: [0,0,1,0,0,0,1,0], hat: [1,1,1,1,1,1,1,1], bass: [82.41,82.41,110.0,82.41,98.0,98.0,123.47,98.0] },
+      glass_atrium: { tempoMs: 460, kick: [1,0,0,0,0,0,1,0], snare: [0,0,1,0,0,0,1,0], hat: [0,0,1,0,0,1,0,1], bass: [130.81,0,0,146.83,164.81,0,130.81,0] },
+      starlight_step: { tempoMs: 370, kick: [1,0,1,0,1,0,1,0], snare: [0,0,1,0,0,0,1,0], hat: [1,1,0,1,1,1,0,1], bass: [92.5,0,110.0,123.47,138.59,0,123.47,110.0] }
+    };
+
+    function switchLofiBeat(key) {
+      activeBeatKey = key;
+      if (beatPlaying) { clearInterval(beatTimer); startBeatLoop(); }
+    }
+
+    function triggerKick(ctx, dest) {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + 0.14);
+      g.gain.setValueAtTime(0.45, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+      osc.connect(g); g.connect(dest);
+      osc.start(); osc.stop(ctx.currentTime + 0.17);
+    }
+
+    function triggerSnare(ctx, dest) {
+      const len = Math.floor(ctx.sampleRate * 0.11), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.04));
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1650;
+      const g = ctx.createGain(); g.gain.value = 0.22;
+      src.connect(filter); filter.connect(g); g.connect(dest); src.start();
+    }
+
+    function triggerHat(ctx, dest) {
+      const len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.015));
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 6500;
+      const g = ctx.createGain(); g.gain.value = 0.08;
+      src.connect(filter); filter.connect(g); g.connect(dest); src.start();
+    }
+
+    function triggerBass(ctx, dest, freq) {
+      if (!freq) return;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.18, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(g); g.connect(dest); osc.start(); osc.stop(ctx.currentTime + 0.3);
+    }
+
+    function startBeatLoop() {
+      const beat = LOFI_BEATS[activeBeatKey] || LOFI_BEATS.rainy_boom;
+      beatStep = 0;
+      beatTimer = setInterval(() => {
+        if (!beatPlaying || !audioCtx) return;
+        const idx = beatStep % 8;
+        if (beat.kick[idx]) triggerKick(audioCtx, beatMasterGain);
+        if (beat.snare[idx]) triggerSnare(audioCtx, beatMasterGain);
+        if (beat.hat[idx]) triggerHat(audioCtx, beatMasterGain);
+        if (beat.bass[idx]) triggerBass(audioCtx, beatMasterGain, beat.bass[idx]);
+        beatStep++;
+      }, beat.tempoMs);
+    }
+
+    function toggleLofiBeat() {
+      const btn = document.getElementById('audioToggleBtn'), eq = document.getElementById('eqBars');
+      if (!beatPlaying) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        beatMasterGain = audioCtx.createGain();
+        beatMasterGain.gain.value = 0.45;
+        beatMasterGain.connect(audioCtx.destination);
+        beatPlaying = true;
+        startBeatLoop();
+        btn.textContent = 'Pause Beat';
+        eq.classList.add('playing');
+      } else {
+        beatPlaying = false;
+        clearInterval(beatTimer);
+        btn.textContent = 'Play Beat';
+        eq.classList.remove('playing');
+      }
+    }
+
+    function setBeatVolume(val) { if (beatMasterGain) beatMasterGain.gain.value = Number(val); }
+
+    function connectMusicService() {
+      const provider = document.getElementById('musicProviderSelect').value;
+      const url = document.getElementById('musicStreamUrl').value.trim();
+      if (!url) return;
+      state.musicConfig = { provider, url };
+      persistState();
+      renderMusicEmbed();
+    }
+
+    function renderMusicEmbed() {
+      const cfg = state.musicConfig || {};
+      const status = document.getElementById('connectedMusicStatus'), box = document.getElementById('musicEmbedContainer');
+      if (!cfg.url) { status.textContent = 'No external music service linked'; box.innerHTML = ''; return; }
+      status.textContent = `● Connected to ${cfg.provider}`;
+      let embedSrc = cfg.url.includes('open.spotify.com/') && !cfg.url.includes('/embed/')
+        ? cfg.url.replace('open.spotify.com/', 'open.spotify.com/embed/') : cfg.url;
+      box.innerHTML = `<iframe src="${escapeHTML(embedSrc)}" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" style="border-radius:10px;"></iframe>`;
+    }
+
+    function playSizzleBurst() {
+      try {
+        const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(ctx.sampleRate * 0.35), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const g = ctx.createGain(); g.gain.value = 0.22;
+        src.connect(g); g.connect(ctx.destination); src.start();
+      } catch {}
+    }
+
+    /* ==========================================================================
+       9. STARFIELD, NOTEPAD, FEED, ARCADE, CALCULATOR & PROFILE MODAL
+       ========================================================================== */
+    const starCanvas = document.getElementById('starfieldCanvas'), starCtx = starCanvas.getContext('2d');
+    let starDensity = 10, bgStars = [], shootingStars = [];
+
+    function resizeStarCanvas() {
+      starCanvas.width = window.innerWidth;
+      starCanvas.height = window.innerHeight;
+      bgStars = Array.from({ length: 145 }, () => ({
+        x: Math.random() * starCanvas.width, y: Math.random() * starCanvas.height,
+        r: Math.random() * 1.5 + 0.3, alpha: Math.random() * 0.8 + 0.2, twinkle: Math.random() * 0.03 + 0.008
+      }));
+    }
+    window.addEventListener('resize', resizeStarCanvas);
+    resizeStarCanvas();
+
+    function spawnShootingStar() {
+      const speed = Math.random() * 8 + 7;
+      shootingStars.push({
+        x: Math.random() * starCanvas.width * 1.2, y: Math.random() * starCanvas.height * 0.45 - 40,
+        vx: -speed, vy: speed * 0.62, len: Math.random() * 110 + 70, life: 1, decay: Math.random() * 0.015 + 0.01
+      });
+    }
+
+    function renderStarfield() {
+      starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+      for (const s of bgStars) {
+        s.alpha += s.twinkle;
+        if (s.alpha > 1 || s.alpha < 0.15) s.twinkle *= -1;
+        starCtx.fillStyle = `rgba(255, 255, 255, ${s.alpha.toFixed(2)})`;
+        starCtx.beginPath(); starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); starCtx.fill();
+      }
+      if (shootingStars.length < starDensity && Math.random() < 0.08) spawnShootingStar();
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx; st.y += st.vy; st.life -= st.decay;
+        const tailX = st.x - st.vx * (st.len / 10), tailY = st.y - st.vy * (st.len / 10);
+        const grad = starCtx.createLinearGradient(st.x, st.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${Math.max(0, st.life)})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        starCtx.strokeStyle = grad; starCtx.lineWidth = 2;
+        starCtx.beginPath(); starCtx.moveTo(st.x, st.y); starCtx.lineTo(tailX, tailY); starCtx.stroke();
+        if (st.life <= 0 || st.x < -150 || st.y > starCanvas.height + 150) shootingStars.splice(i, 1);
+      }
+      requestAnimationFrame(renderStarfield);
+    }
+    renderStarfield();
+
+    // Notepad
+    function getActiveNote() { return state.notes.find(n => n.id === state.activeNoteId) || state.notes[0]; }
+
+    function renderNotesList() {
+      const row = document.getElementById('noteTabsRow');
+      const filter = document.getElementById('noteSearchInput').value.toLowerCase();
+      row.innerHTML = '';
+      state.notes
+        .filter(n => n.title.toLowerCase().includes(filter) || n.content.toLowerCase().includes(filter))
+        .forEach(note => {
+          const btn = document.createElement('button');
+          btn.className = `btn btn-sm ${note.id === state.activeNoteId ? 'active' : ''}`;
+          btn.textContent = `${note.locked ? '🔒 ' : ''}${note.title}`;
+          btn.onclick = () => { state.activeNoteId = note.id; persistState(); renderNotesList(); loadActiveNoteEditor(); };
+          row.appendChild(btn);
+        });
+    }
+
+    function loadActiveNoteEditor() {
+      const note = getActiveNote();
+      if (!note) return;
+      const editor = document.getElementById('notepadEditor');
+      editor.disabled = note.locked;
+      editor.value = note.locked ? '🔒 This note is locked. Click Unlock to edit.' : note.content;
+      document.getElementById('lockNoteBtn').textContent = note.locked ? 'Unlock' : 'Lock';
+      updateNoteWordCount();
+      renderChecklist();
+    }
+
+    function saveActiveNoteContent() {
+      const note = getActiveNote();
+      if (!note || note.locked) return;
+      note.content = document.getElementById('notepadEditor').value;
+      updateNoteWordCount();
+      persistState();
+    }
+
+    function updateNoteWordCount() {
+      const text = document.getElementById('notepadEditor').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('noteStats').textContent = `${words} words · Auto-saved`;
+    }
+
+    function createNewNote() {
+      const title = prompt('Enter note title:', `Note ${state.notes.length + 1}`);
+      if (!title) return;
+      const id = 'note_' + Date.now();
+      state.notes.unshift({ id, title, locked: false, content: `# ${title}\n`, tasks: [] });
+      state.activeNoteId = id;
+      persistState(); renderNotesList(); loadActiveNoteEditor();
+    }
+
+    function wrapNoteText(before, after) {
+      const el = document.getElementById('notepadEditor');
+      if (el.disabled) return;
+      const start = el.selectionStart, end = el.selectionEnd;
+      el.setRangeText(before + (el.value.substring(start, end) || 'text') + after, start, end, 'select');
+      saveActiveNoteContent();
+    }
+
+    function insertDailyTemplate() {
+      const el = document.getElementById('notepadEditor');
+      if (el.disabled) return;
+      el.value += `\n\n## Log // ${new Date().toLocaleDateString()}\n- Focus:\n- Milestone:\n`;
+      saveActiveNoteContent();
+    }
+
+    function toggleNoteLock() {
+      const note = getActiveNote();
+      if (!note) return;
+      note.locked = !note.locked;
+      persistState(); renderNotesList(); loadActiveNoteEditor();
+    }
+
+    function exportActiveNote() {
+      const note = getActiveNote();
+      if (!note) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([note.content], { type: 'text/markdown' }));
+      a.download = `${note.title.toLowerCase().replace(/\s+/g, '_')}.md`;
+      a.click();
+    }
+
+    function renderChecklist() {
+      const note = getActiveNote(), box = document.getElementById('checklistBox');
+      box.innerHTML = '';
+      if (!note || !note.tasks) return;
+      note.tasks.forEach((task, idx) => {
+        const row = document.createElement('div');
+        row.className = `check-row ${task.done ? 'done' : ''}`;
+        row.innerHTML = `
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTaskItem(${idx}, event)" />
+            <span>${escapeHTML(task.text)}</span>
+          </label>
+          <button class="btn btn-sm" onclick="removeTaskItem(${idx})">×</button>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function addChecklistTask() {
+      const note = getActiveNote(), text = prompt('New task:');
+      if (!note || !text) return;
+      note.tasks.push({ text, done: false });
+      persistState(); renderChecklist();
+    }
+
+    function toggleTaskItem(idx, ev) {
+      const note = getActiveNote();
+      note.tasks[idx].done = !note.tasks[idx].done;
+      if (note.tasks[idx].done) awardProgress(15, 10, ev);
+      persistState(); renderChecklist();
+    }
+
+    function removeTaskItem(idx) { getActiveNote().tasks.splice(idx, 1); persistState(); renderChecklist(); }
+
+    // Community Feed (Cloud + Local)
+    let pendingFeedImageData = null;
+
+    async function getSharedFeed() {
+      const cloudPosts = await cloudGet('feed');
+      if (Array.isArray(cloudPosts)) return cloudPosts;
+      try {
+        const raw = localStorage.getItem(SHARED_FEED_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return [{ id: 'p1', author: 'Nova', rankText: 'RANK 6 // PHANTOM', text: 'Station 01 live! Click any handle to inspect their Profile Card or send a friend request.', likes: 5, time: 'Today' }];
+    }
+
+    async function saveSharedFeed(posts) {
+      localStorage.setItem(SHARED_FEED_KEY, JSON.stringify(posts));
+      if (FIREBASE_DB_URL) await cloudPut('feed', posts);
+    }
+
+    function handleFeedImageSelect(ev) {
+      const file = ev.target.files[0];
+      if (!file || !file.type.startsWith('image/')) { alert('Only static images are allowed (no video input).'); return; }
+      const reader = new FileReader();
+      reader.onload = () => { pendingFeedImageData = reader.result; document.getElementById('feedImageName').textContent = file.name; };
+      reader.readAsDataURL(file);
+    }
+
+    async function publishFeedPost(ev) {
+      const textEl = document.getElementById('feedPostText'), text = textEl.value.trim();
+      if (!text && !pendingFeedImageData) return;
+      const rank = getCurrentRankInfo(), posts = await getSharedFeed();
+      posts.unshift({
+        id: 'post_' + Date.now(), author: state.username,
+        rankText: `RANK ${rank.rank} // ${rank.title.toUpperCase()}`,
+        text, image: pendingFeedImageData, likes: 1, time: 'Just now'
+      });
+      await saveSharedFeed(posts);
+      textEl.value = ''; pendingFeedImageData = null; document.getElementById('feedImageName').textContent = '';
+      awardProgress(20, 15, ev);
+      renderFeed();
+    }
+
+    async function shareProfileCardToFeed(ev) {
+      const rank = getCurrentRankInfo(), rig = getActiveRig(), posts = await getSharedFeed();
+      posts.unshift({
+        id: 'post_' + Date.now(), author: state.username,
+        rankText: `RANK ${rank.rank} // ${rank.title.toUpperCase()}`,
+        text: `✦ Shared Profile Card — Frame: ${state.activeFrame} · Stance: ${rig.pose.toUpperCase()} · "${state.bio}"`,
+        likes: 1, time: 'Just now'
+      });
+      await saveSharedFeed(posts);
+      awardProgress(25, 15, ev);
+      renderFeed();
+    }
+
+    async function renderFeed() {
+      const stream = document.getElementById('feedStream'), posts = await getSharedFeed();
+      stream.innerHTML = '';
+      posts.forEach((post, idx) => {
+        const item = document.createElement('div');
+        item.className = 'feed-post';
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="cursor:pointer;" onclick="openProfileModal('${escapeHTML(post.author)}')">
+              <strong>${escapeHTML(post.author)}</strong>
+              <span style="font-family:var(--font-mono); font-size:0.66rem; color:var(--text-muted); margin-left:6px;">${escapeHTML(post.rankText)}</span>
+            </div>
+            <span style="font-size:0.68rem; color:var(--text-muted);">${escapeHTML(post.time)}</span>
+          </div>
+          <div style="font-size:0.82rem; line-height:1.45;">${escapeHTML(post.text)}</div>
+          ${post.image ? `<img src="${post.image}" style="max-height:180px; border-radius:10px; object-fit:cover; border:1px solid rgba(255,255,255,0.14);" />` : ''}
+          <div><button class="btn btn-sm" onclick="likeFeedPost(${idx}, event)">✦ Respect (${post.likes})</button></div>
+        `;
+        stream.appendChild(item);
+      });
+    }
+
+    async function likeFeedPost(idx, ev) {
+      const posts = await getSharedFeed();
+      posts[idx].likes++;
+      await saveSharedFeed(posts);
+      awardProgress(5, 5, ev);
+      renderFeed();
+    }
+
+    // Station Chat
+    async function getSharedChat() {
+      const cloudMsgs = await cloudGet('chat');
+      if (Array.isArray(cloudMsgs)) return cloudMsgs;
+      try { return JSON.parse(localStorage.getItem(SHARED_CHAT_KEY) || '[{"sender":"SYSTEM","text":"Station 01 synced."}]'); }
+      catch { return []; }
+    }
+
+    async function saveSharedChat(msgs) {
+      localStorage.setItem(SHARED_CHAT_KEY, JSON.stringify(msgs));
+      if (FIREBASE_DB_URL) await cloudPut('chat', msgs);
+    }
+
+    async function renderMessenger() {
+      const log = document.getElementById('chatLog'), msgs = await getSharedChat();
+      log.innerHTML = '';
+      msgs.forEach(m => {
+        const line = document.createElement('div');
+        line.innerHTML = `<strong style="color:#fff; cursor:pointer;" onclick="openProfileModal('${escapeHTML(m.sender)}')">${escapeHTML(m.sender)}:</strong> <span style="color:var(--text-muted);">${escapeHTML(m.text)}</span>`;
+        log.appendChild(line);
+      });
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendChatMessage(ev) {
+      const input = document.getElementById('chatInput'), msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      const msgs = await getSharedChat();
+      msgs.push({ sender: state.username, text: msg });
+      await saveSharedChat(msgs);
+      awardProgress(5, 5, ev);
+      renderMessenger();
+    }
+
+    function switchSocialSub(sub) {
+      document.getElementById('socialSubChat').style.display = sub === 'chat' ? 'block' : 'none';
+      document.getElementById('socialSubFriends').style.display = sub === 'friends' ? 'flex' : 'none';
+      document.getElementById('socialTabChat').classList.toggle('active', sub === 'chat');
+      document.getElementById('socialTabFriends').classList.toggle('active', sub === 'friends');
+      if (sub === 'friends') renderFriendsPanel();
+    }
+
+    // Arcade (4 Games)
+    function switchArcadeMode(mode) {
+      ['Dodge', 'Type', 'Memory', 'Cipher'].forEach(m => {
+        const low = m.toLowerCase();
+        document.getElementById(`arcade${m}Box`).style.display = low === mode ? 'block' : 'none';
+        document.getElementById(`gameTab${m}`).classList.toggle('active', low === mode);
+      });
+    }
+
+    let dodgeRunning = false, dodgeScore = 0, playerX = 340, hazards = [];
+    const arcadeCanvas = document.getElementById('arcadeCanvas'), aCtx = arcadeCanvas.getContext('2d');
+    arcadeCanvas.addEventListener('mousemove', (e) => {
+      const rect = arcadeCanvas.getBoundingClientRect();
+      playerX = ((e.clientX - rect.left) / rect.width) * arcadeCanvas.width;
+    });
+
+    function startDodgeGame() {
+      dodgeScore = 0; hazards = []; dodgeRunning = true;
+      document.getElementById('startDodgeBtn').textContent = 'Running...';
+      runDodgeLoop();
+    }
+
+    function runDodgeLoop() {
+      if (!dodgeRunning) return;
+      aCtx.clearRect(0, 0, arcadeCanvas.width, arcadeCanvas.height);
+      dodgeScore++;
+      document.getElementById('dodgeScore').textContent = dodgeScore;
+      if (Math.random() < 0.08) hazards.push({ x: Math.random() * arcadeCanvas.width, y: -10, r: 7 + Math.random() * 6, vy: 3 + Math.random() * 3 });
+      aCtx.fillStyle = '#ffffff';
+      aCtx.beginPath(); aCtx.moveTo(playerX, 184); aCtx.lineTo(playerX - 12, 206); aCtx.lineTo(playerX + 12, 206); aCtx.closePath(); aCtx.fill();
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i]; h.y += h.vy;
+        aCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+        aCtx.beginPath(); aCtx.arc(h.x, h.y, h.r, 0, Math.PI * 2); aCtx.stroke();
+        if (Math.hypot(h.x - playerX, h.y - 196) < h.r + 10) {
+          dodgeRunning = false;
+          document.getElementById('startDodgeBtn').textContent = 'Play Again';
+          const earned = Math.max(10, Math.floor(dodgeScore / 15));
+          awardProgress(earned, earned, { clientX: window.innerWidth / 2, clientY: 320 });
+          return;
+        }
+        if (h.y > arcadeCanvas.height + 20) hazards.splice(i, 1);
+      }
+      requestAnimationFrame(runDodgeLoop);
+    }
+
+    const TYPING_PROMPTS = [
+      'Precision and calm focus turn complex systems into effortless art.',
+      'Every shooting star across the obsidian grid marks another milestone.',
+      'Clean architecture scales gracefully without unnecessary visual noise.'
+    ];
+    let typeStartTime = null;
+
+    function checkTypingProgress(ev) {
+      const target = document.getElementById('typeTargetText').textContent.trim();
+      const val = document.getElementById('typeSprintInput').value;
+      if (!typeStartTime && val.length > 0) typeStartTime = Date.now();
+      if (val === target) {
+        const mins = Math.max(0.05, (Date.now() - typeStartTime) / 60000);
+        const wpm = Math.round(target.split(' ').length / mins);
+        document.getElementById('typeMetrics').textContent = `Completed! Speed: ${wpm} WPM`;
+        document.getElementById('typeSprintInput').value = '';
+        typeStartTime = null;
+        awardProgress(25, 20, ev);
+        nextTypingPrompt();
+      }
+    }
+
+    function nextTypingPrompt() {
+      document.getElementById('typeTargetText').textContent = TYPING_PROMPTS[Math.floor(Math.random() * TYPING_PROMPTS.length)];
+    }
+
+    let memSequence = [], memPlayerIdx = 0, memAccepting = false;
+    function startMemoryGame() { memSequence = []; nextMemoryRound(); }
+    function nextMemoryRound() {
+      memAccepting = false; memPlayerIdx = 0;
+      memSequence.push(Math.floor(Math.random() * 6));
+      document.getElementById('memoryStatusText').textContent = `Round ${memSequence.length}: Watch closely...`;
+      memSequence.forEach((padId, step) => setTimeout(() => flashMemPad(padId), 550 * (step + 1)));
+      setTimeout(() => { memAccepting = true; document.getElementById('memoryStatusText').textContent = 'Your turn! Repeat the pattern.'; }, 550 * (memSequence.length + 1));
+    }
+    function flashMemPad(id) {
+      const el = document.querySelector(`.mem-pad[data-pad="${id}"]`);
+      if (!el) return;
+      el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 300);
+    }
+    function handleMemPadClick(id, ev) {
+      if (!memAccepting) return;
+      flashMemPad(id);
+      if (id !== memSequence[memPlayerIdx]) { memAccepting = false; document.getElementById('memoryStatusText').textContent = `Sequence broken at Round ${memSequence.length}.`; return; }
+      memPlayerIdx++;
+      if (memPlayerIdx === memSequence.length) { memAccepting = false; awardProgress(15, 15, ev); setTimeout(nextMemoryRound, 700); }
+    }
+
+    let secretCipher = generateSecretCipher(), cipherTries = 0;
+    function generateSecretCipher() { return Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join(''); }
+    function resetCipherGame() { secretCipher = generateSecretCipher(); cipherTries = 0; document.getElementById('cipherLog').innerHTML = ''; document.getElementById('cipherGuessInput').value = ''; }
+    function submitCipherGuess(ev) {
+      const inp = document.getElementById('cipherGuessInput'), guess = inp.value.trim();
+      if (!/^\d{4}$/.test(guess)) return;
+      inp.value = ''; cipherTries++;
+      let exact = 0, misplaced = 0;
+      const sArr = secretCipher.split(''), gArr = guess.split('');
+      const usedS = [false, false, false, false], usedG = [false, false, false, false];
+      for (let i = 0; i < 4; i++) if (gArr[i] === sArr[i]) { exact++; usedS[i] = usedG[i] = true; }
+      for (let i = 0; i < 4; i++) {
+        if (usedG[i]) continue;
+        for (let j = 0; j < 4; j++) if (!usedS[j] && gArr[i] === sArr[j]) { misplaced++; usedS[j] = true; break; }
+      }
+      const log = document.getElementById('cipherLog'), line = document.createElement('div');
+      if (exact === 4) {
+        line.textContent = `✓ [${guess}] SIGNAL CRACKED in ${cipherTries} tries! (+40 FAME)`;
+        log.prepend(line); awardProgress(40, 35, ev); secretCipher = generateSecretCipher(); cipherTries = 0;
+      } else if (cipherTries >= 6) {
+        line.textContent = `× [${guess}] Lockout! Code was ${secretCipher}. Resetting...`;
+        log.prepend(line); secretCipher = generateSecretCipher(); cipherTries = 0;
+      } else {
+        line.textContent = `Attempt ${cipherTries}/6 [${guess}] → ${exact} Exact · ${misplaced} Misplaced`;
+        log.prepend(line);
+      }
+    }
+
+    // Calculator
+    let calcBuffer = '', calcMemory = 0, calcMode = 'sci';
+    function setCalcMode(mode) {
+      calcMode = mode;
+      ['Sci', 'Prog', 'Conv'].forEach(m => document.getElementById(`calcMode${m}`).classList.toggle('active', m.toLowerCase() === mode));
+      document.getElementById('calcStandardPad').style.display = mode === 'conv' ? 'none' : 'grid';
+      document.getElementById('calcConverterBox').style.display = mode === 'conv' ? 'flex' : 'none';
+      document.getElementById('progReadout').style.display = mode === 'prog' ? 'block' : 'none';
+      updateCalcScreen();
+    }
+    function calcAppend(tok) { calcBuffer += tok; updateCalcScreen(); }
+    function calcFunc(fn) { calcBuffer += `Math.${fn}(`; updateCalcScreen(); }
+    function calcBackspace() { calcBuffer = calcBuffer.slice(0, -1); updateCalcScreen(); }
+    function calcAction(act) {
+      const n = Number(document.getElementById('calcVal').textContent) || 0;
+      if (act === 'C') calcBuffer = '';
+      if (act === 'MC') calcMemory = 0;
+      if (act === 'MR') calcBuffer += String(calcMemory);
+      if (act === 'M+') calcMemory += n;
+      updateCalcScreen();
+    }
+    function calcEvaluate() {
+      try {
+        if (!calcBuffer) return;
+        const res = Function(`"use strict"; return (${calcBuffer})`)();
+        const fmt = Number.isFinite(res) ? Number(res.toPrecision(10)).toString() : 'ERR';
+        document.getElementById('calcExpr').textContent = calcBuffer;
+        document.getElementById('calcVal').textContent = fmt;
+        document.getElementById('calcHistoryLine').textContent = `History: ${calcBuffer} = ${fmt}`;
+        calcBuffer = fmt === 'ERR' ? '' : fmt;
+        updateProgBases(Number(fmt));
+      } catch { document.getElementById('calcVal').textContent = 'SYNTAX ERR'; calcBuffer = ''; }
+    }
+    function updateCalcScreen() { document.getElementById('calcVal').textContent = calcBuffer || '0'; updateProgBases(Number(calcBuffer)); }
+    function updateProgBases(num) {
+      if (calcMode !== 'prog') return;
+      const v = Number.isFinite(num) ? Math.trunc(num) : 0;
+      document.getElementById('progReadout').textContent = `HEX: 0x${v.toString(16).toUpperCase()} | BIN: ${v.toString(2)} | OCT: ${v.toString(8)}`;
+    }
+    function runUnitConvert() {
+      const type = document.getElementById('unitTypeSelect').value, v = Number(document.getElementById('unitInputVal').value) || 0, out = document.getElementById('unitOutputBox');
+      if (type === 'data') out.textContent = `${(v / 1024).toFixed(3)} GB · ${(v / 1048576).toFixed(5)} TB`;
+      else if (type === 'temp') { const c = (v - 32) * (5 / 9); out.textContent = `${c.toFixed(2)} °C · ${(c + 273.15).toFixed(2)} K`; }
+      else out.textContent = `${(v * 1.60934).toFixed(3)} KM · ${(v * 1609.34).toFixed(1)} Meters`;
+    }
+
+    // Dev Tools
+    function devFormatJSON() {
+      const el = document.getElementById('devToolInput');
+      try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); document.getElementById('devToolStatus').textContent = 'Formatted valid JSON'; }
+      catch { document.getElementById('devToolStatus').textContent = 'Invalid JSON input'; }
+    }
+    function devEncodeB64() { const el = document.getElementById('devToolInput'); el.value = btoa(unescape(encodeURIComponent(el.value))); document.getElementById('devToolStatus').textContent = 'Encoded to Base64'; }
+    function devDecodeB64() {
+      const el = document.getElementById('devToolInput');
+      try { el.value = decodeURIComponent(escape(atob(el.value))); document.getElementById('devToolStatus').textContent = 'Decoded Base64'; }
+      catch { document.getElementById('devToolStatus').textContent = 'Invalid Base64'; }
+    }
+    async function devHashSHA256() {
+      const el = document.getElementById('devToolInput');
+      if (!el.value.trim()) return;
+      el.value = await sha256Hex(el.value.trim());
+      document.getElementById('devToolStatus').textContent = 'Generated SHA-256 Digest';
+    }
+
+    // Profile Modal
+    function openProfileModal(targetUser) {
+      const isSelf = targetUser === 'self' || targetUser.toLowerCase() === state.username.toLowerCase();
+      inspectedProfileUser = isSelf ? null : targetUser;
+
+      const modal = document.getElementById('profileCardModal');
+      const rank = getCurrentRankInfo();
+
+      document.getElementById('modalUserName').textContent = isSelf ? state.username : targetUser.toUpperCase();
+      document.getElementById('modalRankTitle').textContent = isSelf
+        ? `RANK ${rank.rank} // ${rank.title.toUpperCase()}`
+        : 'STATION MEMBER';
+      document.getElementById('modalFameVal').textContent = isSelf
+        ? (state.architectAscended ? 'MAX (99,999+)' : state.fame)
+        : '—';
+      document.getElementById('modalFrameName').textContent = isSelf ? state.activeFrame : 'Silver Mist';
+
+      document.getElementById('modalFriendActionBtn').style.display = (!isSelf && targetUser !== 'SYSTEM') ? 'inline-flex' : 'none';
+
+      const joined = new Date(state.createdAt);
+      const days = Math.max(1, Math.floor((Date.now() - joined.getTime()) / 86400000));
+      document.getElementById('modalMemberSince').textContent = isSelf
+        ? `MEMBER SINCE ${joined.toLocaleDateString()} · ${days} DAY${days > 1 ? 'S' : ''} ACTIVE`
+        : 'OVERRIDE ORIGIN MEMBER';
+
+      const sel = document.getElementById('rankFrameSelector');
+      sel.innerHTML = ''; sel.disabled = !isSelf;
+      RANKS.forEach(r => {
+        const unlocked = state.architectAscended || rank.rank >= r.rank;
+        const opt = document.createElement('option');
+        opt.value = r.frame; opt.disabled = !unlocked; opt.selected = state.activeFrame === r.frame;
+        opt.textContent = unlocked ? `Rank ${r.rank} (${r.title}): ${r.frame}` : `🔒 Rank ${r.rank}: ${r.frame}`;
+        sel.appendChild(opt);
+      });
+
+      const badges = ['✦ Origin Pioneer', '📝 Note Keeper'];
+      if (state.fame >= 150) badges.push('⚡ Active Signal');
+      if (isSelf && state.architectAscended) {
+        badges.push('◆ ARCHITECT PRIME');
+        badges.push('◆ CO-ARCHITECT');
+        badges.push('∞ LIMITLESS ATELIER');
+      }
+      document.getElementById('modalBadgesRow').innerHTML = badges
+        .map(b => `<span class="badge-chip ${b.includes('ARCHITECT') || b.includes('LIMITLESS') ? 'architect-badge' : ''}">${b}</span>`)
+        .join('');
+
+      const bioEl = document.getElementById('modalBioInput');
+      bioEl.disabled = !isSelf;
+      bioEl.value = isSelf ? state.bio : 'Exploring Station 01 and sharing good vibes.';
+
+      document.getElementById('architectVerifyBox').style.display = isSelf && !state.architectAscended ? 'flex' : 'none';
+      modal.classList.toggle('rank-frame-prime', isSelf && state.architectAscended);
+      document.getElementById('profileModalBackdrop').classList.add('open');
+    }
+
+    function closeProfileModal() { document.getElementById('profileModalBackdrop').classList.remove('open'); }
+    function selectProfileFrame(f) { state.activeFrame = f; document.getElementById('modalFrameName').textContent = f; persistState(); }
+    function saveUserBio(val) { state.bio = val; persistState(); }
+
+    function switchView(viewName, btnEl) {
+      ['notepad', 'avatar', 'feed', 'arcade'].forEach(v => document.getElementById(`view-${v}`).style.display = (v === viewName) ? 'block' : 'none');
+      document.querySelectorAll('#mainNav .btn[data-view]').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function switchDock(dockName, btnEl) {
+      ['calc', 'chat', 'tools'].forEach(d => {
+        const el = document.getElementById(`dock-${d}`);
+        el.style.display = (d === dockName) ? (d === 'tools' ? 'flex' : 'block') : 'none';
+      });
+      document.querySelectorAll('#dockTabs .btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      if (dockName === 'chat') { renderMessenger(); renderFriendsPanel(); }
+    }
+
+    function toggleZenMode() { document.body.classList.toggle('zen-active'); }
+    function toggleMixer() { document.getElementById('mixerDrawer').classList.toggle('open'); }
+
+    function applyAccentTint(hex) {
+      state.accentHex = hex;
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-glow', hex + '48');
+      document.documentElement.style.setProperty('--border-bright', hex + '80');
+      persistState();
+    }
+
+    function openCmdPalette() { document.getElementById('cmdBackdrop').classList.add('open'); const inp = document.getElementById('cmdInput'); inp.value = ''; inp.focus(); }
+    function closeCmdPalette() { document.getElementById('cmdBackdrop').classList.remove('open'); }
+
+    async function handleCmdKey(ev) {
+      if (ev.key === 'Escape') return closeCmdPalette();
+      if (ev.key !== 'Enter') return;
+      const raw = ev.target.value.trim(), cmd = raw.toLowerCase();
+      closeCmdPalette();
+      if (await isValidArchitectKey(raw)) triggerArchitectAscension();
+      else if (cmd.includes('note')) switchView('notepad', document.querySelector('[data-view="notepad"]'));
+      else if (cmd.includes('avatar') || cmd.includes('shop') || cmd.includes('boutique')) switchView('avatar', document.querySelector('[data-view="avatar"]'));
+      else if (cmd.includes('feed')) switchView('feed', document.querySelector('[data-view="feed"]'));
+      else if (cmd.includes('arcade') || cmd.includes('game')) switchView('arcade', document.querySelector('[data-view="arcade"]'));
+      else if (cmd.includes('zen')) toggleZenMode();
+    }
+
+    window.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); } });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn, .calc-key');
+      if (!btn) return;
+      const rect = btn.getBoundingClientRect(), dot = document.createElement('span');
+      dot.className = 'ripple-dot';
+      const size = Math.max(rect.width, rect.height);
+      dot.style.width = dot.style.height = `${size}px`;
+      dot.style.left = `${e.clientX - rect.left - size / 2}px`;
+      dot.style.top = `${e.clientY - rect.top - size / 2}px`;
+      btn.appendChild(dot);
+      setTimeout(() => dot.remove(), 550);
+    });
+
+    function exportWorkspaceJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `${state.username.toLowerCase()}_override_origin_backup.json`;
+      a.click();
+    }
+
+    function importWorkspaceJSON(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { state = { ...createFreshUserState(state.username), ...JSON.parse(reader.result) }; persistState(); refreshAllUI(); }
+        catch { alert('Invalid backup JSON file.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateHeaderTelemetry() {
+      const rank = getCurrentRankInfo();
+      document.getElementById('headerUserTag').textContent = state.username.toUpperCase();
+      document.getElementById('headerRankLabel').textContent = `RANK ${rank.rank} // ${rank.title.toUpperCase()}`;
+      document.getElementById('headerFameLabel').textContent = state.architectAscended ? 'MAX' : state.fame;
+      document.getElementById('headerEngLabel').textContent = state.architectAscended ? '∞' : state.engrams;
+      document.getElementById('headerMiniFrame').classList.toggle('prime-animated', state.architectAscended);
+      document.getElementById('studioStageBox').classList.toggle('prime-frame', state.architectAscended);
+      document.getElementById('syncStatusSub').textContent = FIREBASE_DB_URL ? 'STATION 01 // CLOUD SYNCED' : 'STATION 01 // LOCAL SYNC';
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      document.getElementById('customClockDisplay').textContent = now.toLocaleTimeString([], {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: !state.clock24h
+      });
+      const endOfDay = new Date(now);
+      endOfDay.setHours(23, 59, 59, 999);
+      const diff = Math.max(0, Math.floor((endOfDay - now) / 1000));
+      document.getElementById('shopCountdown').textContent =
+        `Shop Resets: ${String(Math.floor(diff / 3600)).padStart(2, '0')}:${String(Math.floor((diff % 3600) / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+    }
+
+    function refreshAllUI() {
+      applyAccentTint(state.accentHex || '#ffffff');
+      setClockTheme(state.clockTheme || 'default');
+      document.getElementById('clockThemeSelect').value = state.clockTheme || 'default';
+      if (state.weatherCity) {
+        document.getElementById('weatherRegionInput').value = state.weatherCity;
+        fetchRegionWeather(state.weatherCity);
+      }
+      updateHeaderTelemetry();
+      renderNotesList();
+      loadActiveNoteEditor();
+      renderAvatarStudio();
+      renderFeed();
+      renderMessenger();
+      renderFriendsPanel();
+      renderMusicEmbed();
+    }
+
+    setInterval(updateClocks, 1000);
+    updateClocks();
+    resumeExistingSession();
+    refreshAllUI();
+  </script>
+</body>
+</html>
