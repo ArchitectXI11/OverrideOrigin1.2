@@ -3043,8 +3043,8 @@ const ARCHITECT_USERS = ["dante", "sarahi"];
 
 async function getConfiguredArchitectHashes() {
   const list = [...ARCHITECT_HASHES.map(h => h.trim().toLowerCase())];
-  if (MY_SECRET_PHRASE.trim()) list.push(await sha256Hex(MY_SECRET_PHRASE.trim()));
-  if (SARAHI_SECRET_PHRASE.trim()) list.push(await sha256Hex(SARAHI_SECRET_PHRASE.trim()));
+  if (e31ae4ccce2aa82adb8a6dd0e6b7511c09ed310594dfe9076b62233bb4d9877a.trim()) list.push(await sha256Hex(e31ae4ccce2aa82adb8a6dd0e6b7511c09ed310594dfe9076b62233bb4d9877a.trim()));
+  if (f3f3431a615033f8fa048615ce1b8629a6434b3405c121baa9cb73c343a4d175.trim()) list.push(await sha256Hex(f3f3431a615033f8fa048615ce1b8629a6434b3405c121baa9cb73c343a4d175.trim()));
   return list;
 }
 
