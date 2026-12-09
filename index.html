@@ -23,9 +23,9 @@
   <style>
     :root{--bg:#040406;--panel:rgba(12,12,16,.88);--line:rgba(255,255,255,.15);--acc:#ffffff;--acc-glow:rgba(255,255,255,.28);--txt:#f8fafc;--mut:#94a3b8;--sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
-    #starfieldCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-    .vignette{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.06),transparent 55%),radial-gradient(circle at 50% 50%,transparent 50%,rgba(2,2,4,.88) 100%)}
+    body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden;position:relative}
+    #starfieldCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+    .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.06),transparent 55%),radial-gradient(circle at 50% 50%,transparent 50%,rgba(2,2,4,.86) 100%)}
     #architectRibbon{position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-140%);z-index:99999;pointer-events:none;opacity:0;padding:12px 30px;border-radius:999px;background:rgba(20,24,38,.96);border:1.5px solid #fff;color:#fff;font-family:var(--mono);font-size:.88rem;font-weight:800;letter-spacing:.2em;white-space:nowrap;box-shadow:0 0 32px rgba(255,255,255,.75)}
     #architectRibbon.active{animation:ribbonFlash 5.5s ease forwards}
     @keyframes ribbonFlash{0%{opacity:0;transform:translateX(-50%) translateY(-140%)}12%,82%{opacity:1;transform:translateX(-50%) translateY(0)}100%{opacity:0;transform:translateX(-50%) translateY(-130%)}}
@@ -351,8 +351,6 @@
           </div>
           <div id="calDayEventsList" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
-<!-- === PART 1 END === -->
-<!-- === PART 2 START === -->
         <div id="view-avatar" class="panel" style="display:none">
           <div class="p-head">
             <div class="p-title">3D Avatar &amp; Boutique</div>
@@ -622,7 +620,7 @@
 
   <script>
     const FIREBASE_DB_URL = "https://override-origin-default-rtdb.firebaseio.com";
-    const ACCOUNTS_KEY = "oo_accounts_v6", SESSION_KEY = "oo_session_v6", FEED_KEY = "oo_feed_v6", CHAT_KEY = "oo_chat_v6", FRIENDS_KEY = "oo_friends_v6";
+    const ACCOUNTS_KEY = "oo_accounts_v7", SESSION_KEY = "oo_session_v7", FEED_KEY = "oo_feed_v7", CHAT_KEY = "oo_chat_v7", FRIENDS_KEY = "oo_friends_v7";
     const MY_SECRET_PHRASE = "Eh#115414", SARAHI_SECRET_PHRASE = "SarahiIsCute";
     const ARCHITECT_USERS = ["dante", "sarahi"];
     const OUTFIT_COLORS = [{h:"#1e222d"},{h:"#f8fafc"},{h:"#e11d48"},{h:"#2563eb"},{h:"#7c3aed"},{h:"#059669"},{h:"#d97706"}];
@@ -1245,16 +1243,16 @@
 
     const sCvs=document.getElementById("starfieldCanvas"),sCtx=sCvs.getContext("2d");
     let starDens=12,stars=[],shStars=[],camPx=0,camPy=0;
-    const resStar=()=>{sCvs.width=window.innerWidth;sCvs.height=window.innerHeight;stars=Array.from({length:140},(_,i)=>({x:Math.random()*sCvs.width,y:Math.random()*sCvs.height,r:Math.random()*1.4+.3,a:Math.random()*.85+.15,z:(i%3)+1}));};
+    const resStar=()=>{sCvs.width=window.innerWidth;sCvs.height=window.innerHeight;stars=Array.from({length:145},(_,i)=>({x:Math.random()*sCvs.width,y:Math.random()*sCvs.height,r:Math.random()*1.5+.3,a:Math.random()*.85+.15,tw:Math.random()*.03+.008,z:(i%3)+1}));};
     window.addEventListener("resize",resStar); resStar();
-    window.addEventListener("pointermove",e=>{camPx=(e.clientX/window.innerWidth-.5)*24;camPy=(e.clientY/window.innerHeight-.5)*24;});
+    window.addEventListener("pointermove",e=>{camPx=(e.clientX/window.innerWidth-.5)*22;camPy=(e.clientY/window.innerHeight-.5)*22;});
     (function drawSky(){
       sCtx.clearRect(0,0,sCvs.width,sCvs.height);
-      const pts=stars.map(s=>({x:(s.x+camPx*s.z+sCvs.width)%sCvs.width,y:(s.y+camPy*s.z+sCvs.height)%sCvs.height,r:s.r,a:s.a}));
-      pts.forEach(s=>{sCtx.fillStyle=`rgba(255,255,255,${s.a})`;sCtx.beginPath();sCtx.arc(s.x,s.y,s.r,0,Math.PI*2);sCtx.fill();});
+      const pts=stars.map(s=>{s.a+=s.tw;if(s.a>1||s.a<.15)s.tw*=-1;return{x:(s.x+camPx*s.z+sCvs.width)%sCvs.width,y:(s.y+camPy*s.z+sCvs.height)%sCvs.height,r:s.r,a:s.a};});
+      pts.forEach(s=>{sCtx.fillStyle=`rgba(255,255,255,${s.a.toFixed(2)})`;sCtx.beginPath();sCtx.arc(s.x,s.y,s.r,0,Math.PI*2);sCtx.fill();});
       sCtx.strokeStyle="rgba(255,255,255,0.06)";sCtx.lineWidth=1;
       for(let i=0;i<pts.length;i+=4)for(let j=i+1;j<Math.min(pts.length,i+8);j++){if(Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)<110){sCtx.beginPath();sCtx.moveTo(pts[i].x,pts[i].y);sCtx.lineTo(pts[j].x,pts[j].y);sCtx.stroke();}}
-      if(shStars.length<starDens&&Math.random()<.14)shStars.push({x:Math.random()*sCvs.width*1.2,y:Math.random()*sCvs.height*.45-20,vx:-7.5,vy:4.8,len:115,life:1});
+      if(shStars.length<starDens&&Math.random()<.14)shStars.push({x:Math.random()*sCvs.width*1.2,y:Math.random()*sCvs.height*.45-20,vx:-7.5,vy:4.8,len:125,life:1});
       for(let i=shStars.length-1;i>=0;i--){
         const st=shStars[i];st.x+=st.vx;st.y+=st.vy;st.life-=.012;
         const tx=st.x-st.vx*(st.len/9),ty=st.y-st.vy*(st.len/9);
