@@ -4158,3 +4158,1603 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
       } else if (hg === "head_solar_crown" || String
+} else if (hg === "head_solar_crown" || String(hg || "").startsWith("custom_headgear")) {
+        const cr = p3(0, -61, 4, yaw);
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cr.x - 12 * cr.sc, cr.y + 4 * cr.sc);
+        ctx.lineTo(cr.x - 8 * cr.sc, cr.y - 7 * cr.sc);
+        ctx.lineTo(cr.x - 3 * cr.sc, cr.y);
+        ctx.lineTo(cr.x, cr.y - 10 * cr.sc);
+        ctx.lineTo(cr.x + 3 * cr.sc, cr.y);
+        ctx.lineTo(cr.x + 8 * cr.sc, cr.y - 7 * cr.sc);
+        ctx.lineTo(cr.x + 12 * cr.sc, cr.y + 4 * cr.sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      } else if (hg === "head_void_horned_circlet") {
+        const cr = p3(0, -59, 2, yaw);
+        ctx.strokeStyle = "#c084fc";
+        ctx.shadowColor = "#c084fc";
+        ctx.shadowBlur = 15;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cr.x - 15 * cr.sc, cr.y - 9 * cr.sc);
+        ctx.quadraticCurveTo(cr.x - 8 * cr.sc, cr.y + 3 * cr.sc, cr.x, cr.y + 3 * cr.sc);
+        ctx.quadraticCurveTo(cr.x + 8 * cr.sc, cr.y + 3 * cr.sc, cr.x + 15 * cr.sc, cr.y - 9 * cr.sc);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    (function animLoop() {
+      avaTick++;
+      if (orbitOn && !isDraggingRig) {
+        setYaw(avaYaw + 0.9);
+      }
+      drawAvatarRig(document.getElementById("fullAvatarCanvas"), 1.12, true);
+      drawAvatarRig(document.getElementById("miniAvatarCanvas"), 0.17, false);
+      if (document.getElementById("profileModalBackdrop")?.classList.contains("open")) {
+        drawAvatarRig(document.getElementById("modalAvatarCanvas"), 0.58, false);
+      }
+      requestAnimationFrame(animLoop);
+    })();
+
+    function selectRigSlot(i) {
+      pushUndo();
+      state.activeRigIndex = i;
+      previewGear = {};
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
+      persistState();
+      renderAvatarStudio();
+    }
+
+    function updateRigField(k, v) {
+      pushUndo();
+      getRig()[k] = v;
+      persistState();
+      renderAvatarStudio();
+    }
+
+    function clearPreview() {
+      previewGear = {};
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
+      renderAvatarStudio();
+    }
+
+    function setGearFilter(c, btn) {
+      activeFilter = c;
+      document.querySelectorAll("#gearCategoryTabs .btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderAvatarStudio();
+    }
+
+    function forgeLimitlessItem(ev) {
+      if (!state.architectAscended) return;
+      const s = document.getElementById("customForgedSlot")?.value || "outfit";
+      const n = document.getElementById("customForgedName")?.value.trim() || "";
+      if (!n) return;
+      pushUndo();
+      const id = "custom_" + s + "_" + Date.now();
+      state.customForgedItems.unshift({ id, name: n, slot: s, cat: s, cost: 0, minRank: 1, prestige: true });
+      state.unlockedGear.push(id);
+      getRig().equipped[s] = id;
+      const nInp = document.getElementById("customForgedName");
+      if (nInp) nInp.value = "";
+      persistState();
+      renderAvatarStudio();
+      spawnFloatingText("FORGED", ev?.clientX, ev?.clientY);
+    }
+
+    function renderAvatarStudio() {
+      const rig = getRig();
+      const rk = getRank().rank;
+      [0, 1, 2].forEach((i) => {
+        document.getElementById(`rigBtn${i}`)?.classList.toggle("active", (Number(state.activeRigIndex) || 0) === i);
+      });
+      const frameSel = document.getElementById("studioFrameSelect");
+      if (frameSel) frameSel.value = rig.frameType || "frame2";
+      const hairSel = document.getElementById("studioHairSelect");
+      if (hairSel) hairSel.value = rig.hairStyle || "pixie";
+      const limBox = document.getElementById("architectLimitlessBox");
+      if (limBox) limBox.style.display = state.architectAscended ? "block" : "none";
+
+      const tabsRow = document.getElementById("gearCategoryTabs");
+      if (tabsRow && !tabsRow.querySelector('[data-ur-tab="1"]')) {
+        const urBtn = document.createElement("button");
+        urBtn.className = "btn btn-sm";
+        urBtn.setAttribute("data-ur-tab", "1");
+        urBtn.textContent = "Ultra Rare";
+        urBtn.onclick = function () { setGearFilter("ultra_rare", this); };
+        tabsRow.appendChild(urBtn);
+      }
+
+      const fillSw = (id, pal, cur, prop) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.innerHTML = "";
+        pal.forEach((x) => {
+          const d = document.createElement("button");
+          d.className = `swatch ${cur === x.h ? "sel" : ""}`;
+          d.style.background = x.h;
+          d.onclick = () => {
+            pushUndo();
+            rig[prop] = x.h;
+            persistState();
+            renderAvatarStudio();
+          };
+          b.appendChild(d);
+        });
+      };
+
+      fillSw("outfitSwatchRow", OUTFIT_COLORS, rig.outfitColor, "outfitColor");
+      fillSw("accSwatchRow", ACC_COLORS, rig.accColor, "accColor");
+      fillSw("glowSwatchRow", ACC_COLORS, rig.glowColor, "glowColor");
+
+      const pr = document.getElementById("poseButtonsRow");
+      if (pr) {
+        pr.innerHTML = "";
+        POSES.forEach((p) => {
+          const reqPoseRank = p.minRank || 1;
+          const okPoseRank = state.architectAscended || rk >= reqPoseRank;
+          const unl = state.architectAscended || (state.unlockedPoses.includes(p.id) && okPoseRank);
+          const btn = document.createElement("button");
+          btn.className = `btn btn-sm ${rig.pose === p.id ? "active" : ""}`;
+          btn.textContent = unl
+            ? (reqPoseRank > 1 ? `${p.label} [RK ${reqPoseRank}]` : p.label)
+            : `🔒 ${p.label} · RK ${reqPoseRank} (${p.cost})`;
+          btn.onclick = (ev) => {
+            if (unl) {
+              pushUndo();
+              rig.pose = p.id;
+              persistState();
+              renderAvatarStudio();
+            } else if (!okPoseRank) {
+              alert(`Requires Rank ${reqPoseRank} (currently Rank ${rk}).`);
+            } else if (state.engrams >= p.cost) {
+              pushUndo();
+              state.engrams -= p.cost;
+              if (!state.unlockedPoses.includes(p.id)) state.unlockedPoses.push(p.id);
+              rig.pose = p.id;
+              awardProgress(20, 0, ev, 30);
+              renderAvatarStudio();
+            } else {
+              alert("Need more Engrams.");
+            }
+          };
+          pr.appendChild(btn);
+        });
+      }
+
+      const gr = document.getElementById("earnablesGrid");
+      if (!gr) return;
+      gr.innerHTML = "";
+      allItems(state)
+        .filter((it) => activeFilter === "all" || it.cat === activeFilter)
+        .forEach((it) => {
+          const reqR = it.minRank || 1;
+          const okR = state.architectAscended || rk >= reqR;
+          const unl = state.architectAscended || state.unlockedGear.includes(it.id);
+          const eqp = rig.equipped?.[it.slot] === it.id;
+          const tierClass = it.ultraRare ? "tier-ultra" : (it.prestige ? "tier-prestige" : "");
+          const c = document.createElement("div");
+          c.className = `gear-card ${tierClass} ${eqp ? "eqp" : ""} ${previewGear[it.slot] === it.id ? "prev" : ""}`;
+          c.innerHTML = `
+            <div>
+              <div class="shop-emblem">${renderShopEmblemHtml(it, rig)}</div>
+              <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap">
+                <span class="sub">${it.slot}</span>
+                ${it.ultraRare ? `<span class="ultra-tag">ULTRA RARE</span>` : (it.prestige ? `<span class="prestige-tag">PRESTIGE</span>` : `<span class="rank-tag">RK ${reqR}+</span>`)}
+              </div>
+              <div style="font-size:0.75rem;font-weight:700;margin-top:3px">${esc(it.name)}</div>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              ${!unl ? `<button class="btn btn-sm" data-p="1">Preview</button>` : ""}
+              ${eqp ? `<button class="btn btn-sm" data-u="1">Unequip</button>` : ""}
+              <button class="btn btn-sm ${eqp ? "active" : ""}" data-m="1">${eqp ? "Equipped" : unl ? "Equip" : it.cost + " ENG"}</button>
+            </div>
+          `;
+          if (c.querySelector("[data-p]")) {
+            c.querySelector("[data-p]").onclick = () => {
+              previewGear[it.slot] = it.id;
+              const lbl = document.getElementById("previewItemLabel");
+              const ban = document.getElementById("previewBanner");
+              if (lbl) lbl.textContent = it.name;
+              if (ban) ban.style.display = "block";
+              renderAvatarStudio();
+            };
+          }
+          if (c.querySelector("[data-u]")) {
+            c.querySelector("[data-u]").onclick = () => unequipSlot(it.slot);
+          }
+          c.querySelector("[data-m]").onclick = (ev) => {
+            if (eqp) {
+              unequipSlot(it.slot);
+            } else if (unl) {
+              pushUndo();
+              delete previewGear[it.slot];
+              const ban = document.getElementById("previewBanner");
+              if (ban) ban.style.display = "none";
+              rig.equipped[it.slot] = it.id;
+              persistState();
+              renderAvatarStudio();
+            } else if (!okR) {
+              alert(`Requires Rank ${reqR} (currently Rank ${rk}).`);
+            } else if (state.engrams >= it.cost) {
+              pushUndo();
+              state.engrams -= it.cost;
+              state.unlockedGear.push(it.id);
+              delete previewGear[it.slot];
+              const ban = document.getElementById("previewBanner");
+              if (ban) ban.style.display = "none";
+              rig.equipped[it.slot] = it.id;
+              awardProgress(25, 0, ev, 35);
+              renderAvatarStudio();
+            } else {
+              alert("Need more Engrams.");
+            }
+          };
+          gr.appendChild(c);
+        });
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (!masterGain) {
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = jazzVol;
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 32;
+        freqData = new Uint8Array(analyserNode.frequencyBinCount);
+        masterGain.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+      }
+      if (!rainGain) {
+        const b = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.035;
+        const s = audioCtx.createBufferSource();
+        s.buffer = b;
+        s.loop = true;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 1300;
+        rainGain = audioCtx.createGain();
+        rainGain.gain.value = 0;
+        s.connect(lp);
+        lp.connect(rainGain);
+        rainGain.connect(audioCtx.destination);
+        s.start();
+      }
+    }
+
+    function startJazz() {
+      const tr = JAZZ_TRACKS[activeJazzKey] || JAZZ_TRACKS.midnight_velvet;
+      const ms = Math.round((60 / tr.bpm / 2) * 1000);
+      jazzStep = 0;
+      clearInterval(jazzTimer);
+      jazzTimer = setInterval(() => {
+        if (!jazzPlaying || !audioCtx) return;
+        const st = jazzStep % 16;
+        const bar = Math.floor(st / 4);
+        const now = audioCtx.currentTime;
+        if (st % 4 === 0) {
+          tr.chords[bar].forEach((f) => {
+            const o = audioCtx.createOscillator();
+            const fl = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
+            o.type = "sine";
+            o.frequency.value = f;
+            fl.type = "lowpass";
+            fl.frequency.value = warmOn ? 1100 : 2400;
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.05, now + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + (ms * 3.6) / 1000);
+            o.connect(fl);
+            fl.connect(g);
+            g.connect(masterGain);
+            o.start(now);
+            o.stop(now + (ms * 3.7) / 1000);
+          });
+        }
+        if (tr.bass[st]) {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "triangle";
+          o.frequency.value = tr.bass[st];
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + (ms * 1.7) / 1000);
+          o.connect(g);
+          g.connect(masterGain);
+          o.start(now);
+          o.stop(now + (ms * 1.8) / 1000);
+        }
+        jazzStep++;
+      }, ms);
+    }
+
+    function toggleJazzLounge() {
+      const b = document.getElementById("audioToggleBtn");
+      const eq = document.getElementById("eqBars");
+      if (!jazzPlaying) {
+        ensureAudio();
+        jazzPlaying = true;
+        masterGain.gain.setTargetAtTime(jazzVol, audioCtx.currentTime, 0.12);
+        startJazz();
+        if (b) b.textContent = "Pause";
+        if (eq) eq.classList.add("playing");
+      } else {
+        jazzPlaying = false;
+        clearInterval(jazzTimer);
+        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.1);
+        if (b) b.textContent = "Play Jazz";
+        if (eq) eq.classList.remove("playing");
+      }
+    }
+
+    function switchJazzTrack(k) {
+      activeJazzKey = k;
+      const lbl = document.getElementById("jazzChordReadout");
+      if (lbl) lbl.textContent = (JAZZ_TRACKS[k] || JAZZ_TRACKS.midnight_velvet).label;
+      if (jazzPlaying) {
+        clearInterval(jazzTimer);
+        startJazz();
+      }
+    }
+
+    function setJazzVolume(v) {
+      jazzVol = Number(v);
+      if (masterGain && jazzPlaying) masterGain.gain.value = jazzVol;
+    }
+
+    function toggleVinylWarmth() {
+      warmOn = !warmOn;
+      const btn = document.getElementById("vinylWarmthBtn");
+      if (btn) btn.textContent = `Warmth: ${warmOn ? "ON" : "OFF"}`;
+    }
+
+    function toggleRainAmbience() {
+      ensureAudio();
+      rainOn = !rainOn;
+      const btn = document.getElementById("rainAmbienceBtn");
+      if (btn) btn.textContent = `Rain: ${rainOn ? "ON" : "OFF"}`;
+      if (rainGain && audioCtx) rainGain.gain.setTargetAtTime(rainOn ? 0.4 : 0.0001, audioCtx.currentTime, 0.1);
+    }
+
+    function setAudioSleepTimer(m) {
+      if (sleepTo) clearTimeout(sleepTo);
+      if (!Number(m)) return;
+      sleepTo = setTimeout(() => {
+        if (jazzPlaying) toggleJazzLounge();
+        if (rainOn) toggleRainAmbience();
+      }, Number(m) * 60000);
+      spawnFloatingText(`FADE: ${m}M`, window.innerWidth / 2, 100);
+    }
+
+    function connectMusicService() {
+      const prov = document.getElementById("musicProviderSelect")?.value || "Spotify";
+      const u = document.getElementById("musicStreamUrl")?.value.trim() || "";
+      if (!u) return;
+      state.musicProvider = prov;
+      state.musicUrl = u;
+      persistState();
+      renderMusic();
+    }
+
+    function renderMusic() {
+      const box = document.getElementById("musicEmbedContainer");
+      if (!box) return;
+      if (!state.musicUrl) {
+        box.innerHTML = "";
+        return;
+      }
+      let s = state.musicUrl;
+      if (s.includes("open.spotify.com/") && !s.includes("/embed/")) {
+        s = s.replace("open.spotify.com/", "open.spotify.com/embed/");
+      } else if (s.includes("music.apple.com/")) {
+        s = s.replace("music.apple.com/", "embed.music.apple.com/");
+      } else if (s.includes("soundcloud.com/") && !s.includes("w.soundcloud.com/player")) {
+        s = `https://w.soundcloud.com/player/?url=${encodeURIComponent(s)}&color=%23ffffff&auto_play=false`;
+      }
+      box.innerHTML = `<div class="sub" style="margin:4px 0">● ${esc(state.musicProvider || "Stream")} Linked</div><iframe src="${esc(s)}" width="100%" height="84" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" style="border-radius:8px"></iframe>`;
+    }
+
+    const sCvs = document.getElementById("starfieldCanvas");
+    const sCtx = sCvs ? sCvs.getContext("2d") : null;
+
+    function resStar() {
+      if (!sCvs) return;
+      sCvs.width = window.innerWidth;
+      sCvs.height = window.innerHeight;
+      stars = Array.from({ length: 145 }, (_, i) => ({
+        x: Math.random() * sCvs.width,
+        y: Math.random() * sCvs.height,
+        r: Math.random() * 1.5 + 0.3,
+        a: Math.random() * 0.85 + 0.15,
+        tw: Math.random() * 0.03 + 0.008,
+        z: (i % 3) + 1
+      }));
+    }
+
+    window.addEventListener("resize", resStar);
+    resStar();
+    window.addEventListener("pointermove", (e) => {
+      camPx = (e.clientX / window.innerWidth - 0.5) * 22;
+      camPy = (e.clientY / window.innerHeight - 0.5) * 22;
+    });
+
+    (function drawSky() {
+      if (sCvs && sCtx) {
+        sCtx.clearRect(0, 0, sCvs.width, sCvs.height);
+        const pts = stars.map((s) => {
+          s.a += s.tw;
+          if (s.a > 1 || s.a < 0.15) s.tw *= -1;
+          return {
+            x: (s.x + camPx * s.z + sCvs.width) % sCvs.width,
+            y: (s.y + camPy * s.z + sCvs.height) % sCvs.height,
+            r: s.r,
+            a: s.a
+          };
+        });
+
+        pts.forEach((s) => {
+          sCtx.fillStyle = `rgba(255,255,255,${s.a.toFixed(2)})`;
+          sCtx.beginPath();
+          sCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          sCtx.fill();
+        });
+
+        sCtx.strokeStyle = "rgba(255,255,255,0.06)";
+        sCtx.lineWidth = 1;
+        for (let i = 0; i < pts.length; i += 4) {
+          for (let j = i + 1; j < Math.min(pts.length, i + 8); j++) {
+            if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 110) {
+              sCtx.beginPath();
+              sCtx.moveTo(pts[i].x, pts[i].y);
+              sCtx.lineTo(pts[j].x, pts[j].y);
+              sCtx.stroke();
+            }
+          }
+        }
+
+        if (shStars.length < starDens && Math.random() < 0.14) {
+          shStars.push({
+            x: Math.random() * sCvs.width * 1.2,
+            y: Math.random() * sCvs.height * 0.45 - 20,
+            vx: -7.5,
+            vy: 4.8,
+            len: 125,
+            life: 1
+          });
+        }
+
+        for (let i = shStars.length - 1; i >= 0; i--) {
+          const st = shStars[i];
+          st.x += st.vx;
+          st.y += st.vy;
+          st.life -= 0.012;
+          const tx = st.x - st.vx * (st.len / 9);
+          const ty = st.y - st.vy * (st.len / 9);
+          const g = sCtx.createLinearGradient(st.x, st.y, tx, ty);
+          g.addColorStop(0, `rgba(255,255,255,${Math.max(0, st.life)})`);
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          sCtx.strokeStyle = g;
+          sCtx.lineWidth = 2.2;
+          sCtx.beginPath();
+          sCtx.moveTo(st.x, st.y);
+          sCtx.lineTo(tx, ty);
+          sCtx.stroke();
+          if (st.life <= 0 || st.x < -150 || st.y > sCvs.height + 150) {
+            shStars.splice(i, 1);
+          }
+        }
+      }
+
+      requestAnimationFrame(drawSky);
+    })();
+
+    function setClockTheme(t) {
+      state.clockTheme = t;
+      const pill = document.getElementById("telemetryPill");
+      if (pill) pill.className = `pill ${t === "default" ? "" : t}`;
+      persistState();
+    }
+
+    function toggleClockFormat() {
+      state.clock24h = !state.clock24h;
+      persistState();
+      updateClocks();
+    }
+
+    function toggleWeatherSkySync() {
+      state.weatherSkySync = state.weatherSkySync === false ? true : false;
+      const btn = document.getElementById("weatherSyncBtn");
+      if (btn) btn.textContent = `Sky Sync: ${state.weatherSkySync ? "ON" : "OFF"}`;
+      persistState();
+    }
+
+    async function fetchRegionWeather(ov) {
+      const q = (ov || document.getElementById("weatherRegionInput")?.value || "").trim();
+      if (!q) return;
+      const lbl = document.getElementById("weatherDisplayText");
+      if (!lbl) return;
+      lbl.textContent = "Locating...";
+      try {
+        const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`)).json();
+        if (!g.results?.length) {
+          lbl.textContent = "Not found";
+          return;
+        }
+        const p = g.results[0];
+        const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`)).json();
+        const cond = w.current.weather_code === 0 ? "Clear" : (w.current.weather_code < 70 ? "Rain" : "Cloudy");
+        state.weatherCity = q;
+        state.lastWeatherCond = cond;
+        persistState();
+        lbl.textContent = `${p.name}: ${Math.round(w.current.temperature_2m)}°F · ${cond}`;
+        if (state.weatherSkySync !== false && cond === "Rain") starDens = 8;
+      } catch {
+        lbl.textContent = "Offline";
+      }
+    }
+
+    function setNotepadSubMode(m) {
+      noteMode = m;
+      ["Write", "Split", "Cards"].forEach((x) => {
+        document.getElementById(`noteMode${x}Btn`)?.classList.toggle("active", x.toLowerCase() === m);
+      });
+      const edSec = document.getElementById("notepadEditorSection");
+      const fcSec = document.getElementById("flashcardsSection");
+      const spWrap = document.getElementById("notepadSplitWrap");
+      const mdPane = document.getElementById("markdownPreviewPane");
+      if (edSec) edSec.style.display = m === "cards" ? "none" : "block";
+      if (fcSec) fcSec.style.display = m === "cards" ? "block" : "none";
+      if (spWrap) spWrap.classList.toggle("active", m === "split");
+      if (mdPane) mdPane.style.display = m === "split" ? "block" : "none";
+      if (m === "split") renderMd();
+      if (m === "cards") renderCard();
+    }
+
+    function renderMd() {
+      const pane = document.getElementById("markdownPreviewPane");
+      const ed = document.getElementById("notepadEditor");
+      if (!pane || !ed) return;
+      pane.innerHTML = esc(ed.value)
+        .replace(/^# (.*)$/gm, "<h1>$1</h1>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function activeNote() {
+      return state.notes.find((n) => n.id === state.activeNoteId) || state.notes[0];
+    }
+
+    function renderNotesList() {
+      const r = document.getElementById("noteTabsRow");
+      const f = (document.getElementById("noteSearchInput")?.value || "").toLowerCase();
+      if (!r) return;
+      r.innerHTML = "";
+      state.notes
+        .filter((n) => n.title.toLowerCase().includes(f) || n.content.toLowerCase().includes(f))
+        .forEach((n) => {
+          const b = document.createElement("button");
+          b.className = `btn btn-sm ${n.id === state.activeNoteId ? "active" : ""}`;
+          b.textContent = n.title;
+          b.onclick = () => {
+            state.activeNoteId = n.id;
+            persistState();
+            renderNotesList();
+            loadNote();
+          };
+          r.appendChild(b);
+        });
+    }
+
+    function loadNote() {
+      const n = activeNote();
+      if (!n) return;
+      const ed = document.getElementById("notepadEditor");
+      if (ed) ed.value = n.content;
+      const stats = document.getElementById("noteStats");
+      if (stats) stats.textContent = `${n.content.trim() ? n.content.trim().split(/\s+/).length : 0} words · Auto-saved`;
+      renderTasks();
+      if (noteMode === "split") renderMd();
+    }
+
+    function saveActiveNoteContent() {
+      const n = activeNote();
+      const ed = document.getElementById("notepadEditor");
+      if (!n || !ed) return;
+      n.content = ed.value;
+      const stats = document.getElementById("noteStats");
+      if (stats) stats.textContent = `${n.content.trim() ? n.content.trim().split(/\s+/).length : 0} words · Auto-saved`;
+      if (noteMode === "split") renderMd();
+      persistState();
+    }
+
+    function createNewNote() {
+      const t = prompt("Note title:", `Note ${state.notes.length + 1}`);
+      if (!t) return;
+      pushUndo();
+      const id = "n_" + Date.now();
+      state.notes.unshift({ id, title: t, locked: false, content: `# ${t}\n`, tasks: [] });
+      state.activeNoteId = id;
+      persistState();
+      renderNotesList();
+      loadNote();
+    }
+
+    function wrapNoteText(a, b) {
+      const el = document.getElementById("notepadEditor");
+      if (!el) return;
+      pushUndo();
+      const s = el.selectionStart;
+      const e = el.selectionEnd;
+      el.setRangeText(a + (el.value.slice(s, e) || "text") + b, s, e, "select");
+      saveActiveNoteContent();
+    }
+
+    function exportActiveNote() {
+      const n = activeNote();
+      if (!n) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([n.content], { type: "text/markdown" }));
+      a.download = `${n.title}.md`;
+      a.click();
+    }
+
+    function renderTasks() {
+      const n = activeNote();
+      const b = document.getElementById("checklistBox");
+      if (!b) return;
+      b.innerHTML = "";
+      (n?.tasks || []).forEach((t, i) => {
+        const d = document.createElement("div");
+        d.className = `row-item ${t.done ? "done" : ""}`;
+        d.innerHTML = `<label style="display:flex;gap:7px;align-items:center"><input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${i},event)"/><span>${esc(t.text)}</span></label><button class="btn btn-sm" onclick="delTask(${i})">×</button>`;
+        b.appendChild(d);
+      });
+    }
+
+    function addChecklistTask() {
+      const t = prompt("Task:");
+      if (!t) return;
+      pushUndo();
+      activeNote().tasks.push({ text: t, done: false });
+      persistState();
+      renderTasks();
+    }
+
+    function toggleTask(i, ev) {
+      const t = activeNote().tasks[i];
+      if (!t) return;
+      t.done = !t.done;
+      if (t.done) awardProgress(15, 10, ev, 20);
+      persistState();
+      renderTasks();
+    }
+
+    function delTask(i) {
+      pushUndo();
+      activeNote().tasks.splice(i, 1);
+      persistState();
+      renderTasks();
+    }
+
+    function renderCard() {
+      const bodyEl = document.getElementById("flashcardBodyText");
+      if (!bodyEl) return;
+      const cs = state.flashcards || [];
+      if (!cs.length) {
+        bodyEl.textContent = "No cards yet.";
+        return;
+      }
+      cardIdx = ((cardIdx % cs.length) + cs.length) % cs.length;
+      const c = cs[cardIdx];
+      const cntEl = document.getElementById("flashcardCounter");
+      const sideEl = document.getElementById("flashcardSideTag");
+      if (cntEl) cntEl.textContent = `CARD ${cardIdx + 1} OF ${cs.length}`;
+      if (sideEl) sideEl.textContent = cardFlip ? "DEFINITION" : "TERM";
+      bodyEl.textContent = cardFlip ? c.def : c.term;
+    }
+
+    function flipFlashcard() {
+      cardFlip = !cardFlip;
+      renderCard();
+    }
+
+    function stepFlashcard(d) {
+      cardIdx += d;
+      cardFlip = false;
+      renderCard();
+    }
+
+    function markFlashcardMastered(ev) {
+      awardProgress(15, 10, ev, 20);
+      stepFlashcard(1);
+    }
+
+    function addCustomFlashcard() {
+      const t = prompt("Term:");
+      const d = prompt("Definition:");
+      if (!t || !d) return;
+      pushUndo();
+      state.flashcards.unshift({ term: t.trim(), def: d.trim() });
+      cardIdx = 0;
+      cardFlip = false;
+      persistState();
+      renderCard();
+    }
+
+    function importFlashcardsFromNote() {
+      const n = activeNote();
+      if (!n) return;
+      let add = 0;
+      n.content.split("\n").forEach((l) => {
+        const i = l.indexOf("::");
+        if (i > 0) {
+          const t = l.slice(0, i).trim();
+          const d = l.slice(i + 2).trim();
+          if (t && d && !state.flashcards.some((x) => x.term === t)) {
+            state.flashcards.unshift({ term: t, def: d });
+            add++;
+          }
+        }
+      });
+      persistState();
+      renderCard();
+      alert(add ? `Added ${add} card(s).` : "No Term :: Definition lines found.");
+    }
+
+    function shiftCalendarMonth(d) {
+      calM += d;
+      if (calM < 0) {
+        calM = 11;
+        calY--;
+      }
+      if (calM > 11) {
+        calM = 0;
+        calY++;
+      }
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const n = new Date();
+      calY = n.getFullYear();
+      calM = n.getMonth();
+      calSel = dateKey(n);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const ms = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const mLbl = document.getElementById("calMonthLabel");
+      if (mLbl) mLbl.textContent = `${ms[calM]} ${calY}`;
+      const g = document.getElementById("calGrid");
+      if (!g) return;
+      g.innerHTML = "";
+      const fd = new Date(calY, calM, 1).getDay();
+      const dim = new Date(calY, calM + 1, 0).getDate();
+      const pd = new Date(calY, calM, 0).getDate();
+      const tk = dateKey();
+
+      for (let i = 0; i < 42; i++) {
+        let dn;
+        let m = calM;
+        let y = calY;
+        let oth = false;
+        if (i < fd) {
+          dn = pd - fd + i + 1;
+          oth = true;
+          m = calM - 1;
+          if (m < 0) {
+            m = 11;
+            y--;
+          }
+        } else if (i >= fd + dim) {
+          dn = i - (fd + dim) + 1;
+          oth = true;
+          m = calM + 1;
+          if (m > 11) {
+            m = 0;
+            y++;
+          }
+        } else {
+          dn = i - fd + 1;
+        }
+        const dk = `${y}-${String(m + 1).padStart(2, "0")}-${String(dn).padStart(2, "0")}`;
+        const evs = state.calendarEvents?.[dk] || [];
+        const c = document.createElement("div");
+        c.className = `cal-cell ${oth ? "other" : ""} ${dk === tk ? "today" : ""} ${dk === calSel ? "sel" : ""}`;
+        c.innerHTML = `<strong style="font-family:var(--mono);font-size:0.7rem">${dn}</strong><div>${evs.slice(0, 2).map((e) => `<div class="cal-pill">${esc(e.title)}</div>`).join("")}</div>`;
+        c.onclick = () => {
+          calSel = dk;
+          renderCalendar();
+        };
+        g.appendChild(c);
+      }
+
+      const selLbl = document.getElementById("calSelectedDateLabel");
+      if (selLbl) selLbl.textContent = `SELECTED: ${calSel}`;
+      const l = document.getElementById("calDayEventsList");
+      if (!l) return;
+      l.innerHTML = "";
+      (state.calendarEvents?.[calSel] || []).forEach((e, i) => {
+        const d = document.createElement("div");
+        d.className = `row-item ${e.done ? "done" : ""}`;
+        d.innerHTML = `<label style="display:flex;gap:7px;align-items:center"><input type="checkbox" ${e.done ? "checked" : ""} onchange="togEv(${i},event)"/><span>${e.time ? esc(e.time) + " · " : ""}${esc(e.title)}</span></label><button class="btn btn-sm" onclick="delEv(${i})">×</button>`;
+        l.appendChild(d);
+      });
+    }
+
+    function addCalendarEvent(ev) {
+      const tInp = document.getElementById("calEventTitle");
+      const t = tInp?.value.trim() || "";
+      const tm = document.getElementById("calEventTime")?.value || "";
+      if (!t) return;
+      pushUndo();
+      state.calendarEvents[calSel] = state.calendarEvents[calSel] || [];
+      state.calendarEvents[calSel].push({ id: "ev_" + Date.now(), title: t, time: tm, done: false });
+      if (tInp) tInp.value = "";
+      awardProgress(15, 10, ev, 25);
+      renderCalendar();
+    }
+
+    function togEv(i, ev) {
+      const e = state.calendarEvents[calSel]?.[i];
+      if (!e) return;
+      e.done = !e.done;
+      if (e.done) awardProgress(15, 10, ev, 25);
+      persistState();
+      renderCalendar();
+    }
+
+    function delEv(i) {
+      pushUndo();
+      state.calendarEvents[calSel]?.splice(i, 1);
+      persistState();
+      renderCalendar();
+    }
+
+    async function getFeed() {
+      return FIREBASE_DB_URL
+        ? (await cloudGet("feed")) || JSON.parse(localStorage.getItem(FEED_KEY) || "[]")
+        : JSON.parse(localStorage.getItem(FEED_KEY) || "[]");
+    }
+
+    async function publishFeedPost(ev) {
+      const inp = document.getElementById("feedPostText");
+      const txt = inp?.value.trim() || "";
+      if (!txt) return;
+      inp.value = "";
+      let posts = [];
+      try {
+        posts = JSON.parse(localStorage.getItem(FEED_KEY) || "[]");
+      } catch {}
+      posts.unshift({
+        id: "p_" + Date.now(),
+        author: state.username,
+        isArchitect: !!state.architectAscended,
+        rankText: `LVL ${getLevel().level} · RANK ${getRank().rank}`,
+        text: txt,
+        likes: 1
+      });
+      localStorage.setItem(FEED_KEY, JSON.stringify(posts));
+      lastFeedTop = posts[0].id;
+      renderFeed(posts);
+      awardProgress(20, 15, ev, 30);
+      if (FIREBASE_DB_URL) await cloudPut("feed", posts);
+    }
+
+    async function shareProfileCardToFeed(ev) {
+      const inp = document.getElementById("feedPostText");
+      if (inp) inp.value = `Frame: ${state.activeFrame} · Pose: ${getRig().pose.toUpperCase()}`;
+      await publishFeedPost(ev);
+    }
+
+    async function renderFeed(ov = null) {
+      const box = document.getElementById("feedStream");
+      if (!box) return;
+      const posts = Array.isArray(ov) ? ov : await getFeed();
+      box.innerHTML = "";
+      posts.forEach((p, i) => {
+        const d = document.createElement("div");
+        d.className = "post";
+        d.innerHTML = `<div style="display:flex;justify-content:space-between"><strong style="cursor:pointer" onclick="openProfileModal('${esc(p.author)}')">${esc(p.author)}</strong><span class="sub">${esc(p.rankText || "")}</span></div><div style="font-size:0.8rem">${esc(p.text)}</div><button class="btn btn-sm" style="align-self:flex-start" onclick="likePost(${i},event)">✦ (${p.likes || 0})</button>`;
+        box.appendChild(d);
+      });
+    }
+
+    async function likePost(i, ev) {
+      const p = await getFeed();
+      if (!p[i]) return;
+      p[i].likes = (Number(p[i].likes) || 0) + 1;
+      localStorage.setItem(FEED_KEY, JSON.stringify(p));
+      renderFeed(p);
+      awardProgress(5, 5, ev, 10);
+      if (FIREBASE_DB_URL) await cloudPut("feed", p);
+    }
+
+    async function getChat() {
+      return FIREBASE_DB_URL
+        ? (await cloudGet("chat")) || JSON.parse(localStorage.getItem(CHAT_KEY) || "[]")
+        : JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
+    }
+
+    async function renderMessenger() {
+      const l = document.getElementById("chatLog");
+      if (!l) return;
+      const ms = await getChat();
+      lastChatLen = ms.length;
+      const html = ms
+        .map((m) => `<div><strong style="cursor:pointer" onclick="openProfileModal('${esc(m.sender)}')">${esc(m.sender)}:</strong> <span style="color:var(--mut)">${esc(m.text)}</span></div>`)
+        .join("");
+      if (l.innerHTML !== html) {
+        const nearBottom = l.scrollHeight - l.scrollTop - l.clientHeight < 28;
+        l.innerHTML = html;
+        if (nearBottom) l.scrollTop = l.scrollHeight;
+      }
+    }
+
+    async function sendChatMessage(ev) {
+      const i = document.getElementById("chatInput");
+      const t = i?.value.trim() || "";
+      if (!t) return;
+      i.value = "";
+      const ms = await getChat();
+      ms.push({ sender: state.username, text: t });
+      lastChatLen = ms.length;
+      clearUnreadChat();
+      localStorage.setItem(CHAT_KEY, JSON.stringify(ms));
+      await renderMessenger();
+      awardProgress(5, 5, ev, 10);
+      if (FIREBASE_DB_URL) await cloudPut("chat", ms);
+    }
+
+    function calcAppend(k) {
+      calcBuf += k;
+      const el = document.getElementById("calcVal");
+      if (el) el.textContent = calcBuf || "0";
+    }
+
+    function calcBackspace() {
+      calcBuf = calcBuf.slice(0, -1);
+      const el = document.getElementById("calcVal");
+      if (el) el.textContent = calcBuf || "0";
+    }
+
+    function calcAction(a) {
+      if (a === "C") {
+        calcBuf = "";
+        const vEl = document.getElementById("calcVal");
+        const eEl = document.getElementById("calcExpr");
+        if (vEl) vEl.textContent = "0";
+        if (eEl) eEl.textContent = "READY";
+      }
+    }
+
+    function calcEvaluate() {
+      const vEl = document.getElementById("calcVal");
+      const eEl = document.getElementById("calcExpr");
+      if (!vEl || !eEl) return;
+      try {
+        if (!calcBuf) return;
+        const r = Function(`"use strict";return(${calcBuf})`)();
+        eEl.textContent = calcBuf;
+        vEl.textContent = String(r);
+        calcBuf = String(r);
+      } catch {
+        vEl.textContent = "ERR";
+        calcBuf = "";
+      }
+    }
+
+    function setFocusDuration(m) {
+      if (focInt) {
+        clearInterval(focInt);
+        focInt = null;
+      }
+      focTot = m * 60;
+      focSec = focTot;
+      const btn = document.getElementById("focusStartBtn");
+      if (btn) btn.textContent = "Start";
+      const br = m === 5;
+      const card = document.getElementById("breakQuizCard");
+      if (card) card.style.display = br ? "block" : "none";
+      if (br) {
+        bqRev = false;
+        renderBq();
+      }
+      renderFoc();
+    }
+
+    function renderBq() {
+      const cs = state.flashcards || [];
+      const el = document.getElementById("breakQuizPrompt");
+      if (!el) return;
+      if (!cs.length) {
+        el.textContent = "No cards.";
+        return;
+      }
+      const c = cs[bqIdx % cs.length];
+      el.textContent = bqRev ? `${c.term} → ${c.def}` : `${c.term} (Tap)`;
+    }
+
+    function revealBreakQuizAnswer() {
+      bqRev = !bqRev;
+      renderBq();
+    }
+
+    function nextBreakQuizCard() {
+      bqIdx++;
+      bqRev = false;
+      renderBq();
+    }
+
+    function renderFoc() {
+      const el = document.getElementById("focusTimerDisplay");
+      if (el) el.textContent = `${String(Math.floor(focSec / 60)).padStart(2, "0")}:${String(focSec % 60).padStart(2, "0")}`;
+    }
+
+    function toggleFocusTimer() {
+      const b = document.getElementById("focusStartBtn");
+      if (focInt) {
+        clearInterval(focInt);
+        focInt = null;
+        if (b) b.textContent = "Resume";
+        return;
+      }
+      if (b) b.textContent = "Pause";
+      focInt = setInterval(() => {
+        focSec--;
+        renderFoc();
+        if (focSec <= 0) {
+          clearInterval(focInt);
+          focInt = null;
+          if (b) b.textContent = "Start";
+          awardProgress(45, 40, { clientX: window.innerWidth - 150, clientY: 200 }, 80);
+          focSec = focTot;
+          renderFoc();
+        }
+      }, 1000);
+    }
+
+    function resetFocusTimer() {
+      if (focInt) {
+        clearInterval(focInt);
+        focInt = null;
+      }
+      focSec = focTot;
+      const b = document.getElementById("focusStartBtn");
+      if (b) b.textContent = "Start";
+      renderFoc();
+    }
+
+    function switchArcadeMode(m) {
+      ["Dodge", "Type", "Memory", "Pong"].forEach((x) => {
+        const box = document.getElementById(`arcade${x}Box`);
+        if (box) box.style.display = x.toLowerCase() === m ? "block" : "none";
+        document.getElementById(`gameTab${x}`)?.classList.toggle("active", x.toLowerCase() === m);
+      });
+      if (m === "type") renderType();
+    }
+
+    const aCvs = document.getElementById("arcadeCanvas");
+    const aCtx = aCvs ? aCvs.getContext("2d") : null;
+
+    if (aCvs) {
+      aCvs.addEventListener("mousemove", (e) => {
+        const r = aCvs.getBoundingClientRect();
+        px = ((e.clientX - r.left) / r.width) * aCvs.width;
+      });
+    }
+
+    function startDodgeGame() {
+      if (!aCvs || !aCtx) return;
+      if (dodId) cancelAnimationFrame(dodId);
+      dodSc = 0;
+      haz = [];
+      dodRun = true;
+      dodLoop();
+    }
+
+    function dodLoop() {
+      if (!dodRun || !aCvs || !aCtx) return;
+      aCtx.clearRect(0, 0, aCvs.width, aCvs.height);
+      dodSc++;
+      const scEl = document.getElementById("dodgeScore");
+      if (scEl) scEl.textContent = dodSc;
+      if (Math.random() < 0.08) haz.push({ x: Math.random() * aCvs.width, y: -10, r: 8, vy: 3.5 });
+      aCtx.fillStyle = "#ffffff";
+      aCtx.beginPath();
+      aCtx.moveTo(px, 175);
+      aCtx.lineTo(px - 11, 196);
+      aCtx.lineTo(px + 11, 196);
+      aCtx.closePath();
+      aCtx.fill();
+
+      for (let i = haz.length - 1; i >= 0; i--) {
+        const h = haz[i];
+        h.y += h.vy;
+        aCtx.strokeStyle = "#ffffff";
+        aCtx.beginPath();
+        aCtx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        aCtx.stroke();
+        if (Math.hypot(h.x - px, h.y - 186) < h.r + 9) {
+          dodRun = false;
+          awardProgress(Math.max(10, Math.floor(dodSc / 15)), 10, { clientX: window.innerWidth / 2, clientY: 300 }, 20);
+          return;
+        }
+      }
+      dodId = requestAnimationFrame(dodLoop);
+    }
+
+    function updateGhost() {
+      const m = document.getElementById("ghostPaceMarker");
+      if (!m || !state.bestTypingWpm || !tStart) {
+        if (m) m.style.left = "0%";
+        return;
+      }
+      const pct = Math.min(100, ((state.bestTypingWpm * 5 * ((Date.now() - tStart) / 60000)) / Math.max(1, tLine.length)) * 100);
+      m.style.left = `${pct}%`;
+    }
+
+    function renderType() {
+      const inp = document.getElementById("typeSprintInput");
+      if (!inp) return;
+      const v = inp.value;
+      let h = "";
+      let ok = 0;
+      for (let i = 0; i < tLine.length; i++) {
+        const c = esc(tLine[i]);
+        if (i < v.length) {
+          if (v[i] === tLine[i]) {
+            ok++;
+            h += `<span class="t-ok">${c}</span>`;
+          } else {
+            h += `<span class="t-bad">${c}</span>`;
+          }
+        } else if (i === v.length) {
+          h += `<span class="t-cur">${c}</span>`;
+        } else {
+          h += `<span class="t-rem">${c}</span>`;
+        }
+      }
+      const disp = document.getElementById("typeStreamDisplay");
+      const fill = document.getElementById("typingProgressFill");
+      const acc = document.getElementById("typeAccVal");
+      const cmb = document.getElementById("typeComboVal");
+      const bst = document.getElementById("typeBestVal");
+      if (disp) disp.innerHTML = h;
+      if (fill) fill.style.width = `${Math.min(100, Math.round((ok / Math.max(1, tLine.length)) * 100))}%`;
+      if (acc) acc.textContent = `${v.length ? Math.round((ok / v.length) * 100) : 100}%`;
+      if (cmb) cmb.textContent = `${typeCombo}x`;
+      if (bst) bst.textContent = state.bestTypingWpm || 0;
+      updateGhost();
+    }
+
+    function checkTypingProgress(ev) {
+      const inp = document.getElementById("typeSprintInput");
+      if (!inp) return;
+      const v = inp.value;
+      if (!tStart && v.length) tStart = Date.now();
+      if (v.length > tPrev) {
+        if (v[v.length - 1] === tLine[v.length - 1]) {
+          typeCombo++;
+          tMax = Math.max(tMax, typeCombo);
+        } else {
+          typeCombo = 0;
+        }
+      }
+      tPrev = v.length;
+      if (tStart && v.length) {
+        const wpmEl = document.getElementById("typeWpmVal");
+        if (wpmEl) wpmEl.textContent = Math.round((v.length / 5) / Math.max(0.02, (Date.now() - tStart) / 60000));
+      }
+      renderType();
+      if (v === tLine) {
+        const wpm = Math.round((tLine.length / 5) / Math.max(0.04, (Date.now() - tStart) / 60000));
+        state.bestTypingWpm = Math.max(Number(state.bestTypingWpm) || 0, wpm);
+        const met = document.getElementById("typeMetrics");
+        if (met) met.textContent = `Cleared! ${wpm} WPM · Max ${tMax}x`;
+        awardProgress(25, 20, ev, 35);
+        nextTypingPrompt();
+      }
+    }
+
+    function nextTypingPrompt() {
+      tLine = TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)];
+      const inp = document.getElementById("typeSprintInput");
+      if (inp) inp.value = "";
+      tStart = null;
+      typeCombo = 0;
+      tMax = 0;
+      tPrev = 0;
+      const wpmEl = document.getElementById("typeWpmVal");
+      if (wpmEl) wpmEl.textContent = "0";
+      renderType();
+    }
+
+    function startMemoryGame() {
+      mSeq = [];
+      nextMem();
+    }
+
+    function nextMem() {
+      mAcc = false;
+      mIdx = 0;
+      mSeq.push(Math.floor(Math.random() * 6));
+      const stEl = document.getElementById("memoryStatusText");
+      if (stEl) stEl.textContent = `Round ${mSeq.length}`;
+      mSeq.forEach((p, i) => {
+        setTimeout(() => {
+          const el = document.querySelector(`.mem-pad[data-pad="${p}"]`);
+          el?.classList.add("lit");
+          setTimeout(() => el?.classList.remove("lit"), 260);
+        }, 500 * (i + 1));
+      });
+      setTimeout(() => {
+        mAcc = true;
+      }, 500 * (mSeq.length + 1));
+    }
+
+    function handleMemPadClick(id, ev) {
+      if (!mAcc) return;
+      if (id !== mSeq[mIdx]) {
+        mAcc = false;
+        const stEl = document.getElementById("memoryStatusText");
+        if (stEl) stEl.textContent = "Missed.";
+        return;
+      }
+      mIdx++;
+      if (mIdx === mSeq.length) {
+        mAcc = false;
+        awardProgress(15, 15, ev, 25);
+        setTimeout(nextMem, 600);
+      }
+    }
+
+    const pCvs = document.getElementById("pongCanvas");
+    const pCtx = pCvs ? pCvs.getContext("2d") : null;
+
+    if (pCvs) {
+      pCvs.addEventListener("mousemove", (e) => {
+        const r = pCvs.getBoundingClientRect();
+        py = Math.max(0, Math.min(160, ((e.clientY - r.top) / r.height) * pCvs.height - 25));
+      });
+    }
+
+    function startPongGame() {
+      if (!pCvs || !pCtx) return;
+      if (pId) cancelAnimationFrame(pId);
+      ps = 0;
+      as = 0;
+      ball = { x: 340, y: 105, vx: 4, vy: 2.5 };
+      pRun = true;
+      pLoop();
+    }
+
+    function pLoop() {
+      if (!pRun || !pCvs || !pCtx) return;
+      pCtx.clearRect(0, 0, pCvs.width, pCvs.height);
+      ay += (ball.y - (ay + 25)) * 0.06;
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+      if (ball.y <= 6 || ball.y >= 204) ball.vy *= -1;
+      if (ball.x <= 24 && ball.y >= py && ball.y <= py + 50) ball.vx = Math.abs(ball.vx) * 1.05;
+      if (ball.x >= 656 && ball.y >= ay && ball.y <= ay + 50) ball.vx = -Math.abs(ball.vx) * 1.05;
+      if (ball.x < 0) {
+        as++;
+        const aiEl = document.getElementById("pongAiScore");
+        if (aiEl) aiEl.textContent = as;
+        ball = { x: 340, y: 105, vx: 4, vy: 2 };
+      }
+      if (ball.x > 680) {
+        ps++;
+        const plEl = document.getElementById("pongPlayerScore");
+        if (plEl) plEl.textContent = ps;
+        ball = { x: 340, y: 105, vx: -4, vy: 2 };
+      }
+      pCtx.fillStyle = "#ffffff";
+      pCtx.fillRect(16, py, 8, 50);
+      pCtx.fillStyle = "#38bdf8";
+      pCtx.fillRect(656, ay, 8, 50);
+      pCtx.fillStyle = "#ffffff";
+      pCtx.beginPath();
+      pCtx.arc(ball.x, ball.y, 6, 0, Math.PI * 2);
+      pCtx.fill();
+      if (ps >= 5 || as >= 5) {
+        pRun = false;
+        awardProgress(ps > as ? 35 : 15, 20, { clientX: window.innerWidth / 2, clientY: 300 }, 40);
+        return;
+      }
+      pId = requestAnimationFrame(pLoop);
+    }
+
+    async function openProfileModal(u) {
+      const self = u === "self" || normHandle(u) === normHandle(state.username);
+      inspectedUser = self ? null : u;
+      const st = self ? state : { ...freshState(u), ...(FIREBASE_DB_URL ? await cloudGet(`users/${normHandle(u)}`) : {}) };
+      const lvl = state.architectAscended && self ? 100 : Math.floor((Number(st.xp) || 0) / 120) + 1;
+      const rk = st.architectAscended ? RANKS[9] : RANKS[Math.min(9, Math.floor(lvl / 10))];
+      const high = isHighTierOperator(st);
+
+      const nameEl = document.getElementById("modalUserName");
+      if (nameEl) nameEl.textContent = st.username;
+      const mBadge = document.getElementById("modalArchitectBadge");
+      if (mBadge) {
+        mBadge.style.display = st.architectAscended ? "inline-flex" : "none";
+        mBadge.style.background = "linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #f5d0fe 100%)";
+        mBadge.style.color = "#050508";
+        mBadge.style.boxShadow = "0 0 16px rgba(255, 255, 255, 0.85), 0 0 26px rgba(56, 189, 248, 0.55)";
+      }
+
+      const rankEl = document.getElementById("modalRankTitle");
+      if (rankEl) {
+        rankEl.textContent = `LVL ${lvl} · RANK ${rk.rank} // ${rk.title.toUpperCase()}`;
+        rankEl.style.color = high ? "#ffffff" : "var(--mut)";
+        rankEl.style.textShadow = high ? "0 0 12px rgba(56, 189, 248, 0.8), 0 0 20px rgba(192, 132, 252, 0.5)" : "none";
+      }
+
+      const avaCvs = document.getElementById("modalAvatarCanvas");
+      if (avaCvs) {
+        avaCvs.style.boxShadow = high
+          ? "0 0 24px rgba(56, 189, 248, 0.45), 0 0 14px rgba(192, 132, 252, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.12)"
+          : "none";
+        avaCvs.style.border = high ? "1.5px solid rgba(255, 255, 255, 0.65)" : "1px solid rgba(255, 255, 255, 0.14)";
+      }
+
+      const lvlXpEl = document.getElementById("modalLevelXpVal");
+      if (lvlXpEl) lvlXpEl.textContent = `LVL ${lvl} (${st.xp || 0} XP)`;
+      const renameBox = document.getElementById("selfHandleRenameBox");
+      if (renameBox) renameBox.style.display = self ? "flex" : "none";
+
+      const sel = document.getElementById("rankFrameSelector");
+      if (sel) {
+        sel.innerHTML = "";
+        sel.disabled = !self;
+        RANKS.forEach((r) => {
+          const o = document.createElement("option");
+          o.value = r.frame;
+          o.disabled = !st.architectAscended && rk.rank < r.rank;
+          o.selected = st.activeFrame === r.frame;
+          o.textContent = `Rank ${r.rank}: ${r.frame}`;
+          sel.appendChild(o);
+        });
+      }
+
+      const eq = st.rigs?.[Number(st.activeRigIndex) || 0]?.equipped || {};
+      const gearRow = document.getElementById("modalEquippedGearRow");
+      if (gearRow) {
+        gearRow.innerHTML = Object.entries(eq)
+          .map(([k, v]) => `<span class="gear-pill">${k}: ${esc(resolveItemName(st, v))}</span>`)
+          .join("");
+      }
+      const bioInp = document.getElementById("modalBioInput");
+      if (bioInp) {
+        bioInp.disabled = !self;
+        bioInp.value = st.bio || "";
+      }
+      const archBox = document.getElementById("architectVerifyBox");
+      if (archBox) archBox.style.display = self && !state.architectAscended ? "flex" : "none";
+      document.getElementById("profileModalBackdrop")?.classList.add("open");
+    }
+
+    function closeProfileModal() {
+      document.getElementById("profileModalBackdrop")?.classList.remove("open");
+    }
+
+    function selectProfileFrame(f) {
+      state.activeFrame = f;
+      persistState();
+    }
+
+    function saveUserBio(v) {
+      state.bio = v;
+      persistState();
+    }
+
+    function switchView(v, btn) {
+      ["notepad", "calendar", "avatar", "feed", "arcade"].forEach((x) => {
+        const el = document.getElementById(`view-${x}`);
+        if (el) el.style.display = x === v ? "block" : "none";
+      });
+      document.querySelectorAll("#mainNav .btn[data-view]").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (v === "calendar") renderCalendar();
+      if (v === "arcade") renderType();
+    }
+
+    function switchDock(d, btn) {
+      ["calc", "focus", "chat"].forEach((x) => {
+        const el = document.getElementById(`dock-${x}`);
+        if (el) el.style.display = x === d ? (x === "focus" ? "flex" : "block") : "none";
+      });
+      document.querySelectorAll("#dockTabs .btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (d === "chat") {
+        clearUnreadChat();
+        renderMessenger();
+        renderFriendsPanel(true);
+        if (activeDmFriend) {
+          safeRenderDmStrip(true);
+          pollDmTyping();
+        }
+      }
+    }
+
+    function switchSocialSub(s) {
+      const subChat = document.getElementById("socialSubChat");
+      const subFr = document.getElementById("socialSubFriends");
+      if (subChat) subChat.style.display = s === "chat" ? "block" : "none";
+      if (subFr) subFr.style.display = s === "friends" ? "flex" : "none";
+      document.getElementById("socialTabChat")?.classList.toggle("active", s === "chat");
+      document.getElementById("socialTabFriends")?.classList.toggle("active", s === "friends");
+      if (s === "chat") {
+        clearUnreadChat();
+        renderMessenger();
+      }
+      if (s === "friends") renderFriendsPanel(true);
+    }
+
+    function toggleZenMode() {
+      document.body.classList.toggle("zen");
+    }
+
+    function toggleMixer() {
+      document.getElementById("mixerDrawer")?.classList.toggle("open");
+    }
+
+    function openCmdPalette() {
+      document.getElementById("cmdBackdrop")?.classList.add("open");
+      document.getElementById("cmdInput")?.focus();
+    }
+
+    function closeCmdPalette() {
+      document.getElementById("cmdBackdrop")?.classList.remove("open");
+    }
+
+    async function handleCmdKey(ev) {
+      if (ev.key === "Escape") return closeCmdPalette();
+      if (ev.key !== "Enter") return;
+      const r = ev.target.value.trim();
+      const c = r.toLowerCase();
+      closeCmdPalette();
+      if (c.includes("note")) switchView("notepad", document.querySelector('[data-view="notepad"]'));
+      else if (c.includes("cal")) switchView("calendar", document.querySelector('[data-view="calendar"]'));
+      else if (c.includes("ava")) switchView("avatar", document.querySelector('[data-view="avatar"]'));
+      else if (c.includes("feed")) switchView("feed", document.querySelector('[data-view="feed"]'));
+      else if (c.includes("arc")) switchView("arcade", document.querySelector('[data-view="arcade"]'));
+      else if (c.includes("zen")) toggleZenMode();
+      else if (c === "slot a") selectRigSlot(0);
+      else if (c === "slot b") selectRigSlot(1);
+      else if (c === "slot c") selectRigSlot(2);
+    }
+
+    function exportWorkspaceJSON() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "station01_backup.json";
+      a.click();
+    }
+
+    function importWorkspaceJSON(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          pushUndo();
+          state = { ...freshState(state.username), ...JSON.parse(r.result) };
+          if (state.architectAscended) grantArchitectArmory(state);
+          persistState();
+          refreshAllUI();
+        } catch {}
+      };
+      r.readAsText(f);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCmdPalette();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        persistState(true);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName || "")) {
+        e.preventDefault();
+        undoLastAction();
+      }
+      if (e.key === "Escape") {
+        closeCmdPalette();
+        closeProfileModal();
+        document.body.classList.remove("zen");
+      }
+    });
+
+    function updateHeader() {
+      const l = getLevel();
+      const r = getRank();
+      const uTag = document.getElementById("headerUserTag");
+      const rLbl = document.getElementById("headerRankLabel");
+      const aBadge = document.getElementById("headerArchitectBadge");
+      const fLbl = document.getElementById("headerFameLabel");
+      const eLbl = document.getElementById("headerEngLabel");
+      const xpFill = document.getElementById("headerXpFill");
+      if (uTag) uTag.textContent = (state.username || "USER").toUpperCase();
+      if (rLbl) rLbl.textContent = `LVL ${l.level} · RANK ${r.rank}`;
+      if (aBadge) aBadge.style.display = state.architectAscended ? "inline-flex" : "none";
+      if (fLbl) fLbl.textContent = state.architectAscended ? "MAX" : state.fame;
+      if (eLbl) eLbl.textContent = state.architectAscended ? "∞" : state.engrams;
+      if (xpFill) xpFill.style.width = `${l.pct}%`;
+      applyPrestigeStyling(state);
+    }
+
+    function updateClocks() {
+      const n = new Date();
+      const clk = document.getElementById("customClockDisplay");
+      if (clk) {
+        clk.textContent = n.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: !state.clock24h
+        });
+      }
+      const e = new Date(n);
+      e.setHours(23, 59, 59, 999);
+      const d = Math.max(0, Math.floor((e - n) / 1000));
+      const cd = document.getElementById("shopCountdown");
+      if (cd) {
+        cd.textContent = `${String(Math.floor(d / 3600)).padStart(2, "0")}:${String(Math.floor((d % 3600) / 60)).padStart(2, "0")}:${String(d % 60).padStart(2, "0")}`;
+      }
+    }
+
+    function refreshAllUI() {
+      setClockTheme(state.clockTheme || "default");
+      if (state.weatherCity) {
+        const wInp = document.getElementById("weatherRegionInput");
+        if (wInp) wInp.value = state.weatherCity;
+        fetchRegionWeather(state.weatherCity);
+      }
+      if (state.musicProvider && document.getElementById("musicProviderSelect")) {
+        document.getElementById("musicProviderSelect").value = state.musicProvider;
+      }
+      if (state.musicUrl && document.getElementById("musicStreamUrl")) {
+        document.getElementById("musicStreamUrl").value = state.musicUrl;
+      }
+      updateHeader();
+      renderNotesList();
+      loadNote();
+      renderCalendar();
+      renderAvatarStudio();
+      renderFeed();
+      renderMessenger();
+      renderFriendsPanel(true);
+      renderMusic();
+      renderFoc();
+      renderType();
+    }
+
+    setInterval(updateClocks, 1000);
+    setInterval(() => runLiveSyncPoll(false), 3000);
+    updateClocks();
+    refreshAllUI();
+    resumeSession();
+  </script>
