@@ -1,1516 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OVERRIDE ORIGIN // Station 01</title>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
-
-    try {
-      const app = initializeApp({
-        apiKey: "AIzaSyAcMJhbwxrz016ZNdeVL-GViHI9a00tCDM",
-        authDomain: "override-origin.firebaseapp.com",
-        projectId: "override-origin",
-        storageBucket: "override-origin.firebasestorage.app",
-        messagingSenderId: "1098737658781",
-        appId: "1:1098737658781:web:03fdc6483fb8aba4715d74",
-        measurementId: "G-88WYHLM7RH"
-      });
-      getAnalytics(app);
-    } catch (err) {
-      console.warn("Firebase analytics init skipped:", err);
-    }
-  </script>
-  <style>
-    :root {
-      --bg: #040406;
-      --panel: rgba(12, 12, 16, 0.86);
-      --line: rgba(255, 255, 255, 0.15);
-      --acc: #ffffff;
-      --acc-glow: rgba(255, 255, 255, 0.28);
-      --txt: #f8fafc;
-      --mut: #94a3b8;
-      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      --mono: "JetBrains Mono", Consolas, monospace;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--txt);
-      font-family: var(--sans);
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
-    }
-
-    #starfieldCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
-        radial-gradient(circle at 50% 50%, transparent 55%, rgba(2, 2, 4, 0.82) 100%);
-    }
-
-    #architectRibbon {
-      position: fixed;
-      top: 22px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-140%);
-      z-index: 99999;
-      pointer-events: none;
-      opacity: 0;
-      padding: 12px 30px;
-      border-radius: 999px;
-      background: rgba(20, 24, 38, 0.96);
-      border: 1.5px solid #ffffff;
-      color: #ffffff;
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      white-space: nowrap;
-      box-shadow: 0 0 32px rgba(255, 255, 255, 0.75);
-    }
-
-    #architectRibbon.active {
-      animation: ribbonFlash 5.5s ease forwards;
-    }
-
-    @keyframes ribbonFlash {
-      0% { opacity: 0; transform: translateX(-50%) translateY(-140%); }
-      12%, 82% { opacity: 1; transform: translateX(-50%) translateY(0); }
-      100% { opacity: 0; transform: translateX(-50%) translateY(-130%); }
-    }
-
-    @keyframes glowPulse {
-      0%, 100% { box-shadow: 0 0 16px rgba(255, 255, 255, 0.07); }
-      50% { box-shadow: 0 0 26px var(--acc-glow); }
-    }
-
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateX(10px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-
-    @keyframes panelFade {
-      from { opacity: 0.35; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes xpSweep {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
-
-    .incoming-anim {
-      animation: slideIn 0.3s ease both;
-    }
-
-    .auth-gate {
-      position: fixed;
-      inset: 0;
-      z-index: 5000;
-      background: rgba(3, 3, 5, 0.92);
-      backdrop-filter: blur(16px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .auth-gate.hidden {
-      display: none;
-    }
-
-    .auth-card {
-      width: 100%;
-      max-width: 420px;
-      background: #09090d;
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
-      border-radius: 20px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 0 50px rgba(255, 255, 255, 0.18);
-    }
-
-    .deck {
-      position: relative;
-      z-index: 2;
-      max-width: 1420px;
-      margin: 0 auto;
-      padding: 16px 20px 44px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .panel {
-      position: relative;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 18px;
-      backdrop-filter: blur(14px);
-      animation: glowPulse 5s infinite;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .panel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1px;
-      background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.42), transparent 70%);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-    }
-
-    section > .panel {
-      animation: panelFade 0.22s ease, glowPulse 5s infinite;
-    }
-
-    .p-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .p-title {
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    .btn {
-      cursor: pointer;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--txt);
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 500;
-      font-family: var(--sans);
-      transition: 0.16s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn:hover {
-      transform: translateY(-1px);
-      border-color: var(--acc);
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .btn.active, .btn-primary {
-      background: var(--acc);
-      color: #050507;
-      border-color: var(--acc);
-      font-weight: 600;
-    }
-
-    .btn-sm {
-      padding: 5px 9px;
-      font-size: 0.7rem;
-      border-radius: 8px;
-    }
-
-    .unread-pill {
-      font-family: var(--mono);
-      font-size: 0.6rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: #f43f5e;
-      color: #ffffff;
-    }
-
-    .gear-pill, .rank-tag, .prestige-tag {
-      font-family: var(--mono);
-      font-size: 0.62rem;
-      padding: 2px 7px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .rank-tag {
-      border-color: rgba(56, 189, 248, 0.45);
-      color: #bae6fd;
-      background: rgba(56, 189, 248, 0.1);
-    }
-
-    .prestige-tag {
-      border-color: rgba(250, 204, 21, 0.55);
-      color: #fef08a;
-      background: rgba(250, 204, 21, 0.16);
-    }
-
-    .dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      margin-right: 4px;
-    }
-
-    .dot.on {
-      background: #34d399;
-      box-shadow: 0 0 8px #34d399;
-    }
-
-    .dot.off {
-      background: #64748b;
-    }
-
-    .float-txt {
-      position: fixed;
-      z-index: 9999;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 0 10px #ffffff;
-      pointer-events: none;
-      animation: floatUp 1.1s ease forwards;
-    }
-
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translateY(0); }
-      100% { opacity: 0; transform: translateY(-30px); }
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 14px 18px;
-    }
-
-    .brand {
-      font-size: 1.02rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-    }
-
-    .sub {
-      font-family: var(--mono);
-      font-size: 0.64rem;
-      color: var(--mut);
-    }
-
-    .pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 12px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .pill.clock-cyber { border-color: #38bdf8; color: #e0f2fe; }
-    .pill.clock-gold { border-color: #facc15; color: #fef9c3; }
-    .pill.clock-violet { border-color: #c084fc; color: #f3e8ff; }
-
-    .nav-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .eq {
-      display: inline-flex;
-      align-items: flex-end;
-      gap: 2px;
-      height: 12px;
-    }
-
-    .eq span {
-      width: 2px;
-      height: 4px;
-      background: #ffffff;
-      border-radius: 2px;
-      transition: height 0.08s ease;
-    }
-
-    .eq.playing span {
-      animation: eqB 0.45s infinite alternate;
-    }
-
-    @keyframes eqB {
-      0% { height: 3px; }
-      100% { height: 12px; }
-    }
-
-    .prof-btn {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      cursor: pointer;
-      padding: 4px 12px 4px 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    }
-
-    .prof-btn:hover {
-      box-shadow: 0 0 24px rgba(192, 132, 252, 0.42), 0 0 12px rgba(56, 189, 248, 0.35);
-      border-color: #ffffff;
-    }
-
-    .arch-badge {
-      display: inline-flex;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-family: var(--mono);
-      font-size: 0.6rem;
-      font-weight: 800;
-      color: #050508;
-      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #f5d0fe 100%);
-      box-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 0 24px rgba(56, 189, 248, 0.45);
-    }
-
-    .xp-bar {
-      width: 100%;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      margin-top: 3px;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .xp-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #ffffff);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .xp-fill::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
-      animation: xpSweep 2.4s infinite;
-    }
-
-    .mini-ava {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: #08080c;
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .drawer {
-      display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      width: 100%;
-    }
-
-    .drawer.open {
-      display: grid;
-    }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.75fr 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-
-    @media (max-width: 1024px) {
-      .grid-main {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    body.zen .grid-main {
-      display: none;
-    }
-
-    input[type="text"], input[type="password"], input[type="url"], input[type="number"], input[type="time"], textarea, select {
-      background: rgba(5, 5, 8, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 10px;
-      color: #ffffff;
-      font-family: var(--sans);
-      font-size: 0.8rem;
-      padding: 8px 11px;
-      outline: none;
-    }
-
-    input:focus, textarea:focus, select:focus {
-      border-color: #ffffff;
-    }
-
-    .editor {
-      width: 100%;
-      min-height: 250px;
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      line-height: 1.55;
-      resize: vertical;
-      padding: 12px;
-    }
-
-    .preview {
-      min-height: 250px;
-      background: rgba(5, 5, 8, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 0.82rem;
-      line-height: 1.55;
-      overflow-y: auto;
-    }
-
-    .split {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    .split.active {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    @media (max-width: 768px) {
-      .split.active {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card-stage {
-      min-height: 195px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    .row-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 7px 11px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-    }
-
-    .row-item.active {
-      border-color: rgba(56, 189, 248, 0.6);
-      background: rgba(56, 189, 248, 0.08);
-    }
-
-    .row-item.done span {
-      text-decoration: line-through;
-      color: var(--mut);
-    }
-
-    .dm-mini {
-      margin-top: 10px;
-      background: rgba(6, 9, 16, 0.96);
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .dm-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-family: var(--mono);
-      font-size: 0.66rem;
-    }
-
-    .dm-body {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .dm-mini.min .dm-body {
-      display: none;
-    }
-
-    .dm-strip {
-      max-height: 70px;
-      overflow-y: auto;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 0.72rem;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .dm-typing {
-      min-height: 13px;
-      font-family: var(--mono);
-      font-size: 0.63rem;
-      color: #38bdf8;
-    }
-
-    .cal-wk {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-bottom: 6px;
-      text-align: center;
-      font-family: var(--mono);
-      font-size: 0.66rem;
-      color: var(--mut);
-    }
-
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .cal-cell {
-      min-height: 64px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 10px;
-      padding: 6px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .cal-cell.other { opacity: 0.35; }
-    .cal-cell.today { border-color: #38bdf8; }
-    .cal-cell.sel { border-color: #ffffff; background: rgba(255, 255, 255, 0.11); }
-
-    .cal-pill {
-      font-size: 0.6rem;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.14);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 3px;
-    }
-
-    .ava-grid {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 820px) {
-      .ava-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stage-box {
-      background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.12), rgba(8, 9, 14, 0.96) 76%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 16px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .swatch {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      cursor: pointer;
-    }
-
-    .swatch.sel {
-      border-color: #ffffff;
-      box-shadow: 0 0 8px #ffffff;
-      transform: scale(1.12);
-    }
-
-    .gear-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-      max-height: 300px;
-      overflow-y: auto;
-    }
-
-    .gear-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 7px;
-    }
-
-    .gear-card.eqp {
-      border-color: #ffffff;
-      background: rgba(255, 255, 255, 0.09);
-    }
-
-    .gear-card.prev {
-      border-style: dashed;
-      border-color: #38bdf8;
-    }
-
-    .feed-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow-y: auto;
-    }
-
-    .post {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .arc-cvs {
-      width: 100%;
-      height: 210px;
-      background: #030305;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
-      display: block;
-    }
-
-    .type-box {
-      position: relative;
-      overflow: hidden;
-      background: rgba(4, 5, 9, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 8px;
-    }
-
-    .type-hud {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--mut);
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .type-track {
-      position: relative;
-      width: 100%;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-
-    .type-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #ffffff);
-      border-radius: 999px;
-    }
-
-    .ghost-pin {
-      position: absolute;
-      top: -4px;
-      width: 3px;
-      height: 13px;
-      background: #facc15;
-      border-radius: 2px;
-      left: 0%;
-    }
-
-    .type-txt {
-      font-family: var(--mono);
-      font-size: 0.9rem;
-      line-height: 1.6;
-      cursor: text;
-    }
-
-    .t-ok { color: #ffffff; }
-    .t-bad { color: #fda4af; background: rgba(244, 63, 94, 0.22); border-radius: 3px; }
-    .t-rem { color: rgba(148, 163, 184, 0.65); }
-    .t-cur { color: #ffffff; border-bottom: 2px solid #38bdf8; }
-
-    .mem-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      max-width: 270px;
-      margin: 10px auto;
-    }
-
-    .mem-pad {
-      height: 60px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      cursor: pointer;
-    }
-
-    .mem-pad.lit {
-      background: #ffffff;
-      box-shadow: 0 0 22px #ffffff;
-    }
-
-    .calc-disp {
-      background: rgba(3, 3, 5, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: right;
-      font-family: var(--mono);
-      margin-bottom: 8px;
-    }
-
-    .calc-keys {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-
-    .ckey {
-      cursor: pointer;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: #ffffff;
-      padding: 10px 6px;
-      font-family: var(--mono);
-      font-size: 0.8rem;
-    }
-
-    .ckey.eq {
-      background: #ffffff;
-      color: #050507;
-      font-weight: 700;
-    }
-
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.84);
-      backdrop-filter: blur(10px);
-      z-index: 1000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-bg.open {
-      display: flex;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 480px;
-      background: #0a0a0e;
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
-      border-radius: 20px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .zen-exit {
-      display: none;
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-    }
-
-    body.zen .zen-exit {
-      display: flex;
-    }
-  </style>
-</head>
-<body>
-  <canvas id="starfieldCanvas"></canvas>
-  <div class="vignette"></div>
-  <div id="architectRibbon">◆ YOU ARE ONE OF THE ONES ◆</div>
-
-  <div class="auth-gate" id="authGate">
-    <div class="auth-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div>
-          <div class="brand">OVERRIDE ORIGIN</div>
-          <div class="sub" id="authModeSub">STATION 01 // PERSONAL IDENTITY ACCESS</div>
-        </div>
-        <button class="btn btn-sm" onclick="toggleForgotMode()">Forgot Passcode?</button>
-      </div>
-
-      <div id="authLoginBox" style="display:flex;flex-direction:column;gap:9px">
-        <input type="text" id="authUsername" placeholder="Enter Handle" />
-        <input type="password" id="authPasscode" placeholder="Personal Passcode" onkeydown="if(event.key==='Enter') handleAccountAuth()" />
-        <input type="text" id="authRecoveryPhrase" placeholder="Recovery Phrase (optional)" />
-        <button class="btn btn-primary" onclick="handleAccountAuth()">Enter Station 01</button>
-      </div>
-
-      <div id="authRecovBox" style="display:none;flex-direction:column;gap:9px">
-        <input type="text" id="recovHandleInput" placeholder="Enter Handle to Recover" />
-        <input type="password" id="recovVerifyInput" placeholder="Recovery Phrase or Architect Key" />
-        <input type="password" id="recovNewPassInput" placeholder="New Passcode (3+ chars)" />
-        <input type="text" id="recovNewDisplayInput" placeholder="Optional New Display Handle" onkeydown="if(event.key==='Enter') handlePasswordRecovery()" />
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-primary" style="flex:1" onclick="handlePasswordRecovery()">Reset Passcode</button>
-          <button class="btn btn-sm" onclick="toggleForgotMode(false)">Back</button>
-        </div>
-      </div>
-
-      <div id="authErrorMsg" style="font-size:0.74rem;color:#fda4af;min-height:16px"></div>
-    </div>
-  </div>
-
-  <div class="deck">
-    <header class="panel top-bar">
-      <div style="display:flex;align-items:center;gap:10px">
-        <span class="dot on"></span>
-        <div>
-          <div class="brand">OVERRIDE ORIGIN</div>
-          <div class="sub" id="syncStatusSub">STATION 01 // READY</div>
-        </div>
-      </div>
-
-      <div class="pill" id="telemetryPill">
-        <span id="customClockDisplay" style="font-weight:700">12:00:00</span>
-        <span style="opacity:0.4">|</span>
-        <span id="weatherDisplayText" style="cursor:pointer" onclick="toggleMixer()">Set Region Weather</span>
-      </div>
-
-      <nav class="nav-row" id="mainNav">
-        <button class="btn active" data-view="notepad" onclick="switchView('notepad',this)">Notepad</button>
-        <button class="btn" data-view="calendar" onclick="switchView('calendar',this)">Calendar</button>
-        <button class="btn" data-view="avatar" onclick="switchView('avatar',this)">Avatar &amp; Boutique</button>
-        <button class="btn" data-view="feed" onclick="switchView('feed',this)">Feed</button>
-        <button class="btn" data-view="arcade" onclick="switchView('arcade',this)">Arcade</button>
-        <button class="btn" onclick="toggleZenMode()">Zen</button>
-        <button class="btn btn-sm" onclick="undoLastAction()">Undo</button>
-        <button class="btn btn-sm" onclick="openCmdPalette()">⌘K</button>
-      </nav>
-
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="pill">
-          <div class="eq" id="eqBars">
-            <span></span><span></span><span></span><span></span>
-          </div>
-          <button class="btn btn-sm" id="audioToggleBtn" onclick="toggleJazzLounge()">Play Jazz</button>
-          <button class="btn btn-sm" onclick="toggleMixer()">Lounge &amp; Sky</button>
-        </div>
-
-        <div class="prof-btn" onclick="openProfileModal('self')">
-          <div class="mini-ava">
-            <canvas id="miniAvatarCanvas" width="38" height="38"></canvas>
-          </div>
-          <div>
-            <div style="display:flex;align-items:center;gap:5px">
-              <span style="font-size:0.7rem;font-weight:700" id="headerRankLabel">LVL 1 · RANK 1</span>
-              <span id="headerArchitectBadge" class="arch-badge" style="display:none">◆ ARCHITECT</span>
-            </div>
-            <div class="sub">
-              <span id="headerUserTag">USER</span> · <span id="headerFameLabel">50</span> FAME · <span id="headerEngLabel">350</span> ENG
-            </div>
-            <div class="xp-bar">
-              <div class="xp-fill" id="headerXpFill"></div>
-            </div>
-          </div>
-        </div>
-
-        <button class="btn btn-sm" onclick="logoutUser()">Switch</button>
-      </div>
-
-      <div class="drawer" id="mixerDrawer">
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-weight:600">
-            <span>19 Jazz &amp; Lofi Tracks</span>
-            <span id="jazzChordReadout" class="sub">Dm9 · 72 BPM</span>
-          </div>
-          <select id="jazzTrackSelect" onchange="switchJazzTrack(this.value)">
-            <option value="midnight_velvet">01 // Midnight Velvet Rhodes</option>
-            <option value="blue_note_rain">02 // Blue Note Rain</option>
-            <option value="harbor_twilight">03 // Harbor Twilight Quartet</option>
-            <option value="espresso_brass">04 // Espresso &amp; Muted Brass</option>
-            <option value="orbital_lounge">05 // Orbital Lounge Piano</option>
-            <option value="autumn_penthouse">06 // Autumn Penthouse</option>
-            <option value="silk_brush_waltz">07 // Silk Brush Waltz</option>
-            <option value="lantern_bossa">08 // Lantern Bossa Nova</option>
-            <option value="starlight_upright">09 // Starlight Upright Walk</option>
-            <option value="cobblestone_mist">10 // Cobblestone Mist</option>
-            <option value="indigo_nocturne">11 // Indigo Nocturne</option>
-            <option value="amber_saxophone">12 // Amber Horn Reverie</option>
-            <option value="solstice_terrace">13 // Solstice Terrace</option>
-            <option value="moonlit_ferry">14 // Moonlit Ferry</option>
-            <option value="after_hours_suite">15 // After Hours Suite</option>
-            <option value="lofi_tape_study">16 // Lofi Tape Study (66 BPM)</option>
-            <option value="lofi_rain_window">17 // Lofi Rain Window (64 BPM)</option>
-            <option value="lofi_star_drift">18 // Lofi Star Drift (70 BPM)</option>
-            <option value="lofi_velvet_chill">19 // Lofi Velvet Downtempo (62 BPM)</option>
-          </select>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <input type="range" min="0" max="1" step="0.05" value="0.45" oninput="setJazzVolume(this.value)" style="width:72px" />
-            <button class="btn btn-sm" id="vinylWarmthBtn" onclick="toggleVinylWarmth()">Warmth: ON</button>
-            <button class="btn btn-sm" id="rainAmbienceBtn" onclick="toggleRainAmbience()">Rain: OFF</button>
-            <select id="audioSleepSelect" onchange="setAudioSleepTimer(this.value)" style="padding:4px 6px;font-size:0.68rem">
-              <option value="0">Fade: Off</option>
-              <option value="15">Fade: 15m</option>
-              <option value="30">Fade: 30m</option>
-              <option value="60">Fade: 60m</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <span style="font-size:0.72rem;font-weight:600">Clock, Weather &amp; Sky Sync</span>
-          <div style="display:flex;gap:6px">
-            <select id="clockThemeSelect" onchange="setClockTheme(this.value)" style="flex:1">
-              <option value="default">Clock: White</option>
-              <option value="clock-cyber">Clock: Cyan</option>
-              <option value="clock-gold">Clock: Gold</option>
-              <option value="clock-violet">Clock: Violet</option>
-            </select>
-            <button class="btn btn-sm" onclick="toggleClockFormat()">12h/24h</button>
-          </div>
-          <div style="display:flex;gap:6px">
-            <input type="text" id="weatherRegionInput" placeholder="City or ZIP" style="flex:1" onkeydown="if(event.key==='Enter') fetchRegionWeather()" />
-            <button class="btn btn-sm btn-primary" onclick="fetchRegionWeather()">Set</button>
-            <button class="btn btn-sm" id="weatherSyncBtn" onclick="toggleWeatherSkySync()">Sky Sync: ON</button>
-          </div>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <span style="font-size:0.72rem;font-weight:600">Playlist Link &amp; Backup</span>
-          <div style="display:flex;gap:6px">
-            <select id="musicProviderSelect" style="width:105px;font-size:0.7rem;padding:5px">
-              <option value="Spotify">Spotify</option>
-              <option value="Apple Music">Apple Music</option>
-              <option value="SoundCloud">SoundCloud</option>
-            </select>
-            <input type="url" id="musicStreamUrl" placeholder="Paste playlist URL..." style="flex:1" />
-            <button class="btn btn-sm" onclick="connectMusicService()">Link</button>
-          </div>
-          <div id="musicEmbedContainer"></div>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-sm" onclick="exportWorkspaceJSON()">Backup</button>
-            <label class="btn btn-sm" style="cursor:pointer">
-              Restore
-              <input type="file" accept=".json" style="display:none" onchange="importWorkspaceJSON(event)" />
-            </label>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="grid-main">
-      <section>
-        <div id="view-notepad" class="panel">
-          <div class="p-head">
-            <div class="p-title">Notepad &amp; Flashcards</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button class="btn btn-sm active" id="noteModeWriteBtn" onclick="setNotepadSubMode('write')">Editor</button>
-              <button class="btn btn-sm" id="noteModeSplitBtn" onclick="setNotepadSubMode('split')">Split</button>
-              <button class="btn btn-sm" id="noteModeCardsBtn" onclick="setNotepadSubMode('cards')">Cards</button>
-              <input type="text" id="noteSearchInput" placeholder="Filter..." oninput="renderNotesList()" style="width:110px;padding:5px 9px;font-size:0.72rem" />
-              <button class="btn btn-sm btn-primary" onclick="createNewNote()">+ Note</button>
-            </div>
-          </div>
-
-          <div id="notepadEditorSection">
-            <div class="nav-row" id="noteTabsRow" style="margin-bottom:8px"></div>
-            <div class="nav-row" style="margin-bottom:10px">
-              <button class="btn btn-sm" onclick="wrapNoteText('**','**')">Bold</button>
-              <button class="btn btn-sm" onclick="wrapNoteText('`','`')">Code</button>
-              <button class="btn btn-sm" onclick="addChecklistTask()">+ Task</button>
-              <button class="btn btn-sm" onclick="exportActiveNote()">Export .md</button>
-            </div>
-            <div id="checklistBox" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
-            <div class="split" id="notepadSplitWrap">
-              <textarea class="editor" id="notepadEditor" oninput="saveActiveNoteContent()" placeholder="Write notes or Term :: Definition lines..."></textarea>
-              <div class="preview" id="markdownPreviewPane" style="display:none"></div>
-            </div>
-            <div class="sub" style="margin-top:8px" id="noteStats">0 words · Auto-saved</div>
-          </div>
-
-          <div id="flashcardsSection" style="display:none">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">
-              <span class="sub" id="flashcardCounter">CARD 1 OF 1</span>
-              <div style="display:flex;gap:6px">
-                <button class="btn btn-sm" onclick="importFlashcardsFromNote()">Sync Note</button>
-                <button class="btn btn-sm btn-primary" onclick="addCustomFlashcard()">+ Card</button>
-              </div>
-            </div>
-            <div class="card-stage" onclick="flipFlashcard()">
-              <div class="sub" id="flashcardSideTag" style="margin-bottom:6px">TERM // CLICK TO FLIP</div>
-              <div style="font-size:1.05rem;font-weight:700" id="flashcardBodyText">Loading...</div>
-            </div>
-            <div style="display:flex;justify-content:space-between;margin-top:10px">
-              <button class="btn btn-sm" onclick="stepFlashcard(-1)">◀ Prev</button>
-              <button class="btn btn-sm btn-primary" onclick="markFlashcardMastered(event)">✓ Mastered (+20 XP)</button>
-              <button class="btn btn-sm" onclick="stepFlashcard(1)">Next ▶</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="view-calendar" class="panel" style="display:none">
-          <div class="p-head">
-            <div class="p-title">Calendar</div>
-            <div style="display:flex;gap:6px;align-items:center">
-              <button class="btn btn-sm" onclick="shiftCalendarMonth(-1)">◀</button>
-              <span id="calMonthLabel" style="font-family:var(--mono);font-size:0.75rem;font-weight:700">DECEMBER 2026</span>
-              <button class="btn btn-sm" onclick="shiftCalendarMonth(1)">▶</button>
-              <button class="btn btn-sm" onclick="jumpCalendarToday()">Today</button>
-            </div>
-          </div>
-          <div class="cal-wk">
-            <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
-          </div>
-          <div class="cal-grid" id="calGrid"></div>
-          <div class="sub" id="calSelectedDateLabel" style="margin-bottom:6px">SELECTED: TODAY</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-            <input type="text" id="calEventTitle" placeholder="Event or study block..." style="flex:1;min-width:140px" onkeydown="if(event.key==='Enter') addCalendarEvent(event)" />
-            <input type="time" id="calEventTime" style="width:110px" />
-            <button class="btn btn-sm btn-primary" onclick="addCalendarEvent(event)">+ Add</button>
-          </div>
-          <div id="calDayEventsList" style="display:flex;flex-direction:column;gap:6px"></div>
-        </div>
-
-        <div id="view-avatar" class="panel" style="display:none">
-          <div class="p-head">
-            <div class="p-title">3D Avatar &amp; Boutique</div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <button class="btn btn-sm" onclick="clearEquippedGear()">Clear Gear</button>
-              <span class="sub" id="shopCountdown">23:59:59</span>
-            </div>
-          </div>
-
-          <div class="ava-grid">
-            <div class="stage-box">
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%">
-                <button class="btn btn-sm active" id="rigBtn0" onclick="selectRigSlot(0)">Slot A</button>
-                <button class="btn btn-sm" id="rigBtn1" onclick="selectRigSlot(1)">Slot B</button>
-                <button class="btn btn-sm" id="rigBtn2" onclick="selectRigSlot(2)">Slot C</button>
-              </div>
-
-              <div id="previewBanner" style="display:none;font-family:var(--mono);font-size:0.66rem;width:100%;text-align:center;background:rgba(56,189,248,0.14);border:1px solid #38bdf8;border-radius:8px;padding:4px">
-                PREVIEW: <span id="previewItemLabel"></span>
-                <button class="btn btn-sm" style="padding:1px 5px" onclick="clearPreview()">×</button>
-              </div>
-
-              <canvas id="fullAvatarCanvas" width="250" height="315" style="width:250px;height:315px;cursor:grab;touch-action:none" title="Drag left/right with cursor to rotate 360°"></canvas>
-
-              <div style="display:flex;justify-content:space-between;align-items:center;width:100%;font-family:var(--mono);font-size:0.65rem;color:var(--mut)">
-                <span>DRAG RIG: <strong id="yawAngleReadout" style="color:#ffffff">0°</strong></span>
-                <div style="display:flex;gap:4px">
-                  <button class="btn btn-sm" style="padding:2px 6px;font-size:0.62rem" onclick="setYaw(0)">Front</button>
-                  <button class="btn btn-sm" style="padding:2px 6px;font-size:0.62rem" id="autoOrbitBtn" onclick="toggleAutoOrbit()">Orbit: OFF</button>
-                </div>
-              </div>
-
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%">
-                <select id="studioFrameSelect" onchange="updateRigField('frameType',this.value)" style="font-size:0.7rem;padding:5px">
-                  <option value="frame2">Frame II (Balanced)</option>
-                  <option value="frame1">Frame I (Broad)</option>
-                  <option value="frame3">Frame III (Tapered)</option>
-                </select>
-                <select id="studioHairSelect" onchange="updateRigField('hairStyle',this.value)" style="font-size:0.7rem;padding:5px">
-                  <option value="pixie">01 // Pixie Cut</option>
-                  <option value="taper">02 // Short Taper</option>
-                  <option value="undercut">03 // Side-Shaved Undercut</option>
-                  <option value="mohawk">04 // Mohawk Fade</option>
-                  <option value="spiky">05 // Cyber Spiky</option>
-                  <option value="curtain">06 // Curtain Bangs</option>
-                  <option value="bob">07 // Sleek Bob</option>
-                  <option value="lob">08 // Wavy Lob</option>
-                  <option value="wolf">09 // Wolf Cut</option>
-                  <option value="hime">10 // Hime Cut</option>
-                  <option value="sweep">11 // Side Sweep</option>
-                  <option value="waves">12 // Long Waves</option>
-                  <option value="straight">13 // Long Straight</option>
-                  <option value="locs">14 // Cyber Locs</option>
-                  <option value="fro">15 // Curly Fro</option>
-                  <option value="ponytail">16 // High Ponytail</option>
-                  <option value="lowpony">17 // Low Ponytail</option>
-                  <option value="topknot">18 // Half-Up Topknot</option>
-                  <option value="buns">19 // Twin Buns</option>
-                  <option value="puffs">20 // Space Puffs</option>
-                  <option value="braids">21 // Twin Braids</option>
-                  <option value="messybun">22 // Messy Bun</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                <span class="sub">STANCES</span>
-                <button class="btn btn-sm" onclick="cycleUnlockedStance()">Cycle Stance ▶</button>
-              </div>
-              <div class="nav-row" id="poseButtonsRow" style="margin-bottom:10px"></div>
-
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;background:rgba(255,255,255,0.03);padding:8px;border-radius:10px">
-                <div>
-                  <div class="sub" style="margin-bottom:4px">OUTFIT</div>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap" id="outfitSwatchRow"></div>
-                </div>
-                <div>
-                  <div class="sub" style="margin-bottom:4px">TRIM</div>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap" id="accSwatchRow"></div>
-                </div>
-                <div>
-                  <div class="sub" style="margin-bottom:4px">GLOW</div>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap" id="glowSwatchRow"></div>
-                </div>
-              </div>
-
-              <div id="architectLimitlessBox" style="display:none;margin-bottom:8px;padding:9px;border-radius:10px;border:1px solid #ffffff;background:rgba(192,132,252,0.1)">
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <select id="customForgedSlot" style="width:110px;font-size:0.72rem">
-                    <option value="outfit">Outfit</option>
-                    <option value="bag">Bag</option>
-                    <option value="headgear">Head</option>
-                    <option value="weapon">Blade</option>
-                    <option value="hologlow">Glow</option>
-                  </select>
-                  <input type="text" id="customForgedName" placeholder="Custom piece name..." style="flex:1;min-width:140px;font-size:0.72rem" onkeydown="if(event.key==='Enter') forgeLimitlessItem(event)" />
-                  <button class="btn btn-sm btn-primary" onclick="forgeLimitlessItem(event)">Forge</button>
-                </div>
-              </div>
-
-              <div class="nav-row" id="gearCategoryTabs">
-                <button class="btn btn-sm active" onclick="setGearFilter('all',this)">All</button>
-                <button class="btn btn-sm" onclick="setGearFilter('street',this)">Street</button>
-                <button class="btn btn-sm" onclick="setGearFilter('tailored',this)">Tailored</button>
-                <button class="btn btn-sm" onclick="setGearFilter('armor',this)">Armor</button>
-                <button class="btn btn-sm" onclick="setGearFilter('prestige',this)">Prestige</button>
-                <button class="btn btn-sm" onclick="setGearFilter('bag',this)">Bags</button>
-                <button class="btn btn-sm" onclick="setGearFilter('headgear',this)">Head</button>
-                <button class="btn btn-sm" onclick="setGearFilter('weapon',this)">Weapons</button>
-                <button class="btn btn-sm" onclick="setGearFilter('hologlow',this)">Glows</button>
-              </div>
-              <div class="gear-grid" id="earnablesGrid"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="view-feed" class="panel" style="display:none">
-          <div class="p-head">
-            <div class="p-title">Community Feed</div>
-            <button class="btn btn-sm" onclick="shareProfileCardToFeed(event)">Share Card</button>
-          </div>
-          <div style="display:flex;gap:8px;margin-bottom:12px">
-            <input type="text" id="feedPostText" placeholder="Share an update..." style="flex:1" onkeydown="if(event.key==='Enter') publishFeedPost(event)" />
-            <button class="btn btn-sm btn-primary" onclick="publishFeedPost(event)">Post</button>
-          </div>
-          <div class="feed-list" id="feedStream"></div>
-        </div>
-
-        <div id="view-arcade" class="panel" style="display:none">
-          <div class="p-head">
-            <div class="p-title">Arcade</div>
-            <div class="nav-row">
-              <button class="btn btn-sm active" id="gameTabDodge" onclick="switchArcadeMode('dodge')">Dodge</button>
-              <button class="btn btn-sm" id="gameTabType" onclick="switchArcadeMode('type')">Pulse Typing</button>
-              <button class="btn btn-sm" id="gameTabMemory" onclick="switchArcadeMode('memory')">Memory</button>
-              <button class="btn btn-sm" id="gameTabPong" onclick="switchArcadeMode('pong')">Pong</button>
-            </div>
-          </div>
-
-          <div id="arcadeDodgeBox">
-            <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.76rem">
-              <span>Move mouse to dodge.</span>
-              <span class="sub">SCORE: <strong id="dodgeScore">0</strong></span>
-            </div>
-            <canvas id="arcadeCanvas" class="arc-cvs" width="680" height="210"></canvas>
-            <button class="btn btn-sm btn-primary" style="margin-top:8px" id="startDodgeBtn" onclick="startDodgeGame()">Start</button>
-          </div>
-
-          <div id="arcadeTypeBox" style="display:none">
-            <div class="type-box" id="typingArena">
-              <div class="type-hud">
-                <span>WPM: <strong id="typeWpmVal">0</strong></span>
-                <span>ACC: <strong id="typeAccVal">100%</strong></span>
-                <span>STREAK: <strong id="typeComboVal">0x</strong></span>
-                <span>BEST: <strong id="typeBestVal">0</strong></span>
-              </div>
-              <div class="type-track">
-                <div class="type-fill" id="typingProgressFill"></div>
-                <div class="ghost-pin" id="ghostPaceMarker"></div>
-              </div>
-              <div class="type-txt" id="typeStreamDisplay" onclick="document.getElementById('typeSprintInput').focus()"></div>
-            </div>
-            <input type="text" id="typeSprintInput" autocomplete="off" style="width:100%;font-family:var(--mono)" placeholder="Type here..." oninput="checkTypingProgress(event)" />
-            <div style="display:flex;justify-content:space-between;margin-top:8px">
-              <span class="sub" id="typeMetrics">Gold marker = best WPM pace</span>
-              <button class="btn btn-sm" onclick="nextTypingPrompt()">New Line</button>
-            </div>
-          </div>
-
-          <div id="arcadeMemoryBox" style="display:none;text-align:center">
-            <div class="sub" id="memoryStatusText">Watch and repeat.</div>
-            <div class="mem-grid">
-              <div class="mem-pad" data-pad="0" onclick="handleMemPadClick(0,event)"></div>
-              <div class="mem-pad" data-pad="1" onclick="handleMemPadClick(1,event)"></div>
-              <div class="mem-pad" data-pad="2" onclick="handleMemPadClick(2,event)"></div>
-              <div class="mem-pad" data-pad="3" onclick="handleMemPadClick(3,event)"></div>
-              <div class="mem-pad" data-pad="4" onclick="handleMemPadClick(4,event)"></div>
-              <div class="mem-pad" data-pad="5" onclick="handleMemPadClick(5,event)"></div>
-            </div>
-            <button class="btn btn-sm btn-primary" onclick="startMemoryGame()">Start</button>
-          </div>
-
-          <div id="arcadePongBox" style="display:none">
-            <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.76rem">
-              <span>Move mouse vertically.</span>
-              <span class="sub">YOU: <strong id="pongPlayerScore">0</strong> · AI: <strong id="pongAiScore">0</strong></span>
-            </div>
-            <canvas id="pongCanvas" class="arc-cvs" width="680" height="210"></canvas>
-            <button class="btn btn-sm btn-primary" style="margin-top:8px" id="startPongBtn" onclick="startPongGame()">Start Match</button>
-          </div>
-        </div>
-      </section>
-
-      <aside class="panel">
-        <div class="p-head">
-          <div class="p-title">Utility Dock</div>
-          <div class="nav-row" id="dockTabs">
-            <button class="btn btn-sm active" onclick="switchDock('calc',this)">Calc</button>
-            <button class="btn btn-sm" onclick="switchDock('focus',this)">Focus</button>
-            <button class="btn btn-sm" onclick="switchDock('chat',this)">
-              Social <span id="dockSocialUnreadPill" class="unread-pill" style="display:none">0</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="dock-calc">
-          <div class="calc-disp">
-            <div class="sub" id="calcExpr">READY</div>
-            <div style="font-size:1.35rem;font-weight:700" id="calcVal">0</div>
-          </div>
-          <div class="calc-keys">
-            <button class="ckey" onclick="calcAction('C')">C</button>
-            <button class="ckey" onclick="calcAppend('(')">(</button>
-            <button class="ckey" onclick="calcAppend(')')">)</button>
-            <button class="ckey" onclick="calcAppend('/')">÷</button>
-            <button class="ckey" onclick="calcAppend('7')">7</button>
-            <button class="ckey" onclick="calcAppend('8')">8</button>
-            <button class="ckey" onclick="calcAppend('9')">9</button>
-            <button class="ckey" onclick="calcAppend('*')">×</button>
-            <button class="ckey" onclick="calcAppend('4')">4</button>
-            <button class="ckey" onclick="calcAppend('5')">5</button>
-            <button class="ckey" onclick="calcAppend('6')">6</button>
-            <button class="ckey" onclick="calcAppend('-')">−</button>
-            <button class="ckey" onclick="calcAppend('1')">1</button>
-            <button class="ckey" onclick="calcAppend('2')">2</button>
-            <button class="ckey" onclick="calcAppend('3')">3</button>
-            <button class="ckey" onclick="calcAppend('+')">+</button>
-            <button class="ckey" onclick="calcAppend('0')">0</button>
-            <button class="ckey" onclick="calcAppend('.')">.</button>
-            <button class="ckey" onclick="calcBackspace()">DEL</button>
-            <button class="ckey eq" onclick="calcEvaluate()">=</button>
-          </div>
-        </div>
-
-        <div id="dock-focus" style="display:none;flex-direction:column;gap:8px">
-          <div class="calc-disp" style="text-align:center">
-            <div class="sub" id="focusModeLabel">FOCUS SESSION</div>
-            <div style="font-size:1.8rem;font-weight:700" id="focusTimerDisplay">25:00</div>
-          </div>
-          <div style="display:flex;gap:6px;justify-content:center">
-            <button class="btn btn-sm" onclick="setFocusDuration(25)">25m</button>
-            <button class="btn btn-sm" onclick="setFocusDuration(50)">50m</button>
-            <button class="btn btn-sm" onclick="setFocusDuration(5)">5m Break</button>
-          </div>
-          <div style="display:flex;gap:6px;justify-content:center">
-            <button class="btn btn-sm btn-primary" id="focusStartBtn" onclick="toggleFocusTimer()">Start</button>
-            <button class="btn btn-sm" onclick="resetFocusTimer()">Reset</button>
-          </div>
-          <div id="breakQuizCard" style="display:none;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:9px;font-size:0.74rem">
-            <div class="sub" style="margin-bottom:4px">BREAK CARD</div>
-            <div id="breakQuizPrompt" style="font-weight:600;margin-bottom:6px;cursor:pointer" onclick="revealBreakQuizAnswer()">Click to flip...</div>
-            <button class="btn btn-sm" onclick="nextBreakQuizCard()">Next</button>
-          </div>
-        </div>
-
-        <div id="dock-chat" style="display:none">
-          <div style="display:flex;gap:6px;margin-bottom:8px">
-            <button class="btn btn-sm active" id="socialTabChat" onclick="switchSocialSub('chat')">
-              Chat <span id="chatUnreadBadge" class="unread-pill" style="display:none">0</span>
-            </button>
-            <button class="btn btn-sm" id="socialTabFriends" onclick="switchSocialSub('friends')">
-              Friends <span id="reqBadgeCount"></span>
-            </button>
-          </div>
-
-          <div id="socialSubChat">
-            <div id="chatLog" style="height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px;background:rgba(3,3,5,0.65);border:1px solid rgba(255,255,255,0.1);border-radius:10px;margin-bottom:8px;font-size:0.76rem" onscroll="clearUnreadChat()"></div>
-            <div style="display:flex;gap:6px">
-              <input type="text" id="chatInput" style="flex:1" placeholder="Message..." onkeydown="if(event.key==='Enter') sendChatMessage(event)" />
-              <button class="btn btn-sm btn-primary" onclick="sendChatMessage(event)">Send</button>
-            </div>
-          </div>
-
-          <div id="socialSubFriends" style="display:none;flex-direction:column;gap:8px">
-            <div style="display:flex;gap:6px">
-              <input type="text" id="friendHandleInput" style="flex:1" placeholder="Add handle..." onkeydown="if(event.key==='Enter') sendFriendRequestByInput(event)" />
-              <button class="btn btn-sm btn-primary" onclick="sendFriendRequestByInput(event)">Add</button>
-            </div>
-            <div id="incomingRequestsList" style="display:flex;flex-direction:column;gap:5px"></div>
-            <div id="friendsRosterList" style="display:flex;flex-direction:column;gap:5px"></div>
-          </div>
-
-          <div class="dm-mini" id="dmMiniWidget" style="display:none">
-            <div class="dm-head">
-              <span id="dmMiniTitle">🔒 AES-GCM DM</span>
-              <div style="display:flex;gap:4px">
-                <button class="btn btn-sm" style="padding:1px 6px;font-size:0.62rem" onclick="pingStanceInDm()">Pose</button>
-                <button class="btn btn-sm" style="padding:1px 6px;font-size:0.62rem" id="dmMinimizeBtn" onclick="toggleDmMiniCollapse()">−</button>
-                <button class="btn btn-sm" style="padding:1px 6px;font-size:0.62rem" onclick="closeDmMiniWidget()">×</button>
-              </div>
-            </div>
-            <div class="dm-body">
-              <div class="dm-strip" id="dmLiveStrip"></div>
-              <div class="dm-typing" id="dmTypingIndicator"></div>
-              <div style="display:flex;gap:5px">
-                <input type="text" id="dmMiniInput" style="flex:1;padding:5px 8px;font-size:0.72rem" placeholder="Encrypted DM..." oninput="notifyDmTyping()" onkeydown="if(event.key==='Enter') sendEncryptedDm()" />
-                <button class="btn btn-sm btn-primary" onclick="sendEncryptedDm()">Send</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </main>
-  </div>
-
-  <div class="zen-exit">
-    <button class="btn btn-primary" onclick="toggleZenMode()">Exit Zen</button>
-  </div>
-
-  <div class="modal-bg" id="profileModalBackdrop" onclick="if(event.target===this) closeProfileModal()">
-    <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start">
-        <div>
-          <div class="sub" id="modalMemberSince">MEMBER</div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <h3 id="modalUserName">USER</h3>
-            <span id="modalArchitectBadge" class="arch-badge" style="display:none">◆ ARCHITECT</span>
-          </div>
-          <div class="sub" id="modalRankTitle">LVL 1 · RANK 1</div>
-        </div>
-        <button class="btn btn-sm" onclick="closeProfileModal()">Close</button>
-      </div>
-
-      <div style="display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center">
-        <canvas id="modalAvatarCanvas" width="110" height="145" style="width:110px;height:145px;background:rgba(255,255,255,0.04);border-radius:12px"></canvas>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <div class="sub" id="modalLevelXpVal">LVL 1 (0 XP)</div>
-          <select id="rankFrameSelector" onchange="selectProfileFrame(this.value)"></select>
-          <div style="display:flex;gap:6px" id="selfHandleRenameBox">
-            <input type="text" id="selfDisplayHandleInput" placeholder="New display handle..." style="flex:1;font-size:0.72rem" />
-            <button class="btn btn-sm" onclick="updateDisplayHandle()">Save</button>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:6px;flex-wrap:wrap" id="modalEquippedGearRow"></div>
-      <textarea id="modalBioInput" rows="2" placeholder="Bio..." oninput="saveUserBio(this.value)"></textarea>
-      <div id="architectVerifyBox" style="display:flex;gap:6px">
-        <input type="password" id="architectKeyInput" placeholder="Architect Key..." style="flex:1;font-size:0.72rem" onkeydown="if(event.key==='Enter') verifyArchitectKey(event)" />
-        <button class="btn btn-sm" onclick="verifyArchitectKey(event)">Verify</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="cmdBackdrop" onclick="if(event.target===this) closeCmdPalette()">
-    <div class="modal-card" style="max-width:400px">
-      <div class="sub">COMMAND // notepad, calendar, avatar, feed, arcade, zen, slot a/b/c</div>
-      <input type="text" id="cmdInput" onkeydown="handleCmdKey(event)" />
-    </div>
-  </div>
-
-  <script>
+<script>
     const FIREBASE_DB_URL = "https://override-origin-default-rtdb.firebaseio.com";
     const ACCOUNTS_KEY = "oo_accounts_v7";
     const SESSION_KEY = "oo_session_v7";
@@ -1568,27 +56,50 @@
     ];
 
     const BASE_EARNABLES = [
+      // Street & Tailored
       { id: "out_y2k_track", name: "Y2K Track & Cargos", slot: "outfit", cat: "street", cost: 0, minRank: 1 },
       { id: "out_fem_skirt", name: "Pleated Skirt & Zip", slot: "outfit", cat: "tailored", cost: 0, minRank: 1 },
-      { id: "out_arm_vanguard", name: "Vanguard Exo-Vest", slot: "outfit", cat: "armor", cost: 0, minRank: 1 },
-      { id: "out_y2k_hoodie", name: "Boxy Hoodie", slot: "outfit", cat: "street", cost: 180, minRank: 2 },
+      { id: "out_y2k_hoodie", name: "Boxy Oversized Hoodie", slot: "outfit", cat: "street", cost: 180, minRank: 2 },
       { id: "out_fem_slip", name: "Satin Slip & Moto", slot: "outfit", cat: "tailored", cost: 260, minRank: 3 },
       { id: "out_lux_suit", name: "Tailored Lapel Suit", slot: "outfit", cat: "tailored", cost: 320, minRank: 4 },
-      { id: "out_arm_aegis", name: "Aegis Chrome Plate", slot: "outfit", cat: "armor", cost: 420, minRank: 6 },
+
+      // Engram-Earned Heavy Armor (Free for Architects)
+      { id: "out_arm_vanguard", name: "Vanguard Exo-Rig", slot: "outfit", cat: "armor", cost: 250, minRank: 1 },
+      { id: "out_arm_aegis", name: "Aegis Heavy Chrome Plate", slot: "outfit", cat: "armor", cost: 480, minRank: 1 },
+      { id: "out_arm_titan", name: "Titan Siege Juggernaut", slot: "outfit", cat: "armor", cost: 650, minRank: 1 },
+
+      // Prestige Couture & Royal Wear
       { id: "out_prestige_ballgown", name: "Regency Ballgown", slot: "outfit", cat: "prestige", cost: 680, minRank: 7, prestige: true },
       { id: "out_prestige_seraph", name: "Seraphim Regalia", slot: "outfit", cat: "prestige", cost: 780, minRank: 8, prestige: true },
       { id: "out_prestige_mantle", name: "Sovereign Mantle & Cape", slot: "outfit", cat: "prestige", cost: 920, minRank: 9, prestige: true },
       { id: "out_prestige_empress", name: "Celestial Couture Train", slot: "outfit", cat: "prestige", cost: 1150, minRank: 10, prestige: true },
+
+      // 10 Distinct Ultra Rare Pieces (Purchasable via Engrams, Free for Architects)
+      { id: "ur_void_shroud", name: "Astral Void Shroud", slot: "outfit", cat: "ultra_rare", cost: 1400, minRank: 1, ultraRare: true },
+      { id: "ur_valkyrie_solar", name: "Valkyrie Solar Plate", slot: "outfit", cat: "ultra_rare", cost: 1650, minRank: 1, ultraRare: true },
+      { id: "ur_cyber_kitsune", name: "Cyber-Kitsune Kimono", slot: "outfit", cat: "ultra_rare", cost: 1850, minRank: 1, ultraRare: true },
+      { id: "ur_chronos_regalia", name: "Chronos Clockwork Coat", slot: "outfit", cat: "ultra_rare", cost: 2100, minRank: 1, ultraRare: true },
+      { id: "ur_leviathan_plate", name: "Leviathan Abyssal Armor", slot: "outfit", cat: "ultra_rare", cost: 2350, minRank: 1, ultraRare: true },
+      { id: "ur_prism_gown", name: "Seraphic Prism Gown", slot: "outfit", cat: "ultra_rare", cost: 2600, minRank: 1, ultraRare: true },
+      { id: "ur_oni_shogun", name: "Oni Shogun Carapace", slot: "outfit", cat: "ultra_rare", cost: 2850, minRank: 1, ultraRare: true },
+      { id: "ur_phantom_trench", name: "Aether Phantom Trench", slot: "outfit", cat: "ultra_rare", cost: 3100, minRank: 1, ultraRare: true },
+      { id: "ur_monarch_robes", name: "Celestial Monarch Robes", slot: "outfit", cat: "ultra_rare", cost: 3300, minRank: 1, ultraRare: true },
+      { id: "ur_nova_exosuit", name: "Nova Overdrive Exosuit", slot: "outfit", cat: "ultra_rare", cost: 3500, minRank: 1, ultraRare: true },
+
+      // Bags, Headgear, Weapons & Hologlows
       { id: "bag_baguette", name: "Baguette Purse", slot: "bag", cat: "bag", cost: 0, minRank: 1 },
-      { id: "bag_holopack", name: "Holo Pack", slot: "bag", cat: "bag", cost: 240, minRank: 3 },
-      { id: "head_none", name: "Clear Visor", slot: "headgear", cat: "headgear", cost: 0, minRank: 1 },
-      { id: "head_shades", name: "Chrome Shades", slot: "headgear", cat: "headgear", cost: 150, minRank: 2 },
-      { id: "head_phones", name: "Studio Headphones", slot: "headgear", cat: "headgear", cost: 210, minRank: 3 },
+      { id: "bag_holopack", name: "Jet-Thruster Holo Pack", slot: "bag", cat: "bag", cost: 240, minRank: 2 },
+      { id: "bag_reliquary", name: "Astral Reliquary Orb", slot: "bag", cat: "bag", cost: 420, minRank: 4 },
+      { id: "head_none", name: "HUD Holo-Visor", slot: "headgear", cat: "headgear", cost: 0, minRank: 1 },
+      { id: "head_shades", name: "Chrome Cyber-Shades", slot: "headgear", cat: "headgear", cost: 150, minRank: 2 },
+      { id: "head_phones", name: "Studio Over-Ear Cans", slot: "headgear", cat: "headgear", cost: 210, minRank: 3 },
+      { id: "head_crown", name: "Sovereign Spire Diadem", slot: "headgear", cat: "headgear", cost: 490, minRank: 5 },
       { id: "wpn_katana", name: "Starlight Katana", slot: "weapon", cat: "weapon", cost: 0, minRank: 1 },
-      { id: "wpn_greatsword", name: "Sovereign Greatsword", slot: "weapon", cat: "weapon", cost: 450, minRank: 6 },
-      { id: "holo_halo", name: "Orbit Halo", slot: "hologlow", cat: "hologlow", cost: 0, minRank: 1 },
-      { id: "holo_shards", name: "Prism Shards", slot: "hologlow", cat: "hologlow", cost: 260, minRank: 3 },
-      { id: "holo_wings", name: "Wing Wireframe", slot: "hologlow", cat: "hologlow", cost: 380, minRank: 6 }
+      { id: "wpn_greatsword", name: "Sovereign Greatsword", slot: "weapon", cat: "weapon", cost: 450, minRank: 4 },
+      { id: "wpn_scythe", name: "Eclipse Plasma Scythe", slot: "weapon", cat: "weapon", cost: 720, minRank: 6 },
+      { id: "holo_halo", name: "Dual Orbit Halo", slot: "hologlow", cat: "hologlow", cost: 0, minRank: 1 },
+      { id: "holo_shards", name: "Faceted Prism Shards", slot: "hologlow", cat: "hologlow", cost: 260, minRank: 3 },
+      { id: "holo_wings", name: "Seraphic Cyber-Wings", slot: "hologlow", cat: "hologlow", cost: 380, minRank: 5 }
     ];
 
     const JAZZ_TRACKS = {
@@ -1816,7 +327,7 @@
         ],
         unlockedPoses: ["idle", "combat"],
         unlockedGear: [
-          "out_y2k_track", "out_fem_skirt", "out_arm_vanguard",
+          "out_y2k_track", "out_fem_skirt",
           "bag_baguette", "head_none", "head_phones", "wpn_katana", "holo_halo"
         ],
         customForgedItems: [],
@@ -1844,23 +355,30 @@
 
     function undoLastAction() {
       if (!undoStack.length) return;
-      state = { ...freshState(state.username), ...JSON.parse(undoStack.pop()) };
-      persistState();
-      refreshAllUI();
-      spawnFloatingText("UNDO APPLIED", window.innerWidth / 2, 100);
+      try {
+        state = { ...freshState(state.username), ...JSON.parse(undoStack.pop()) };
+        if (state.architectAscended) grantArchitectArmory(state);
+        persistState();
+        refreshAllUI();
+        spawnFloatingText("UNDO APPLIED", window.innerWidth / 2, 100);
+      } catch {}
     }
 
     function getRig() {
-      return state.rigs?.[state.activeRigIndex || 0] || state.rigs[0];
+      if (!Array.isArray(state.rigs) || !state.rigs.length) {
+        state.rigs = freshState(state.username).rigs;
+      }
+      const idx = Math.max(0, Math.min(state.rigs.length - 1, Number(state.activeRigIndex) || 0));
+      return state.rigs[idx];
     }
 
     function allItems() {
-      return [...(state.customForgedItems || []), ...BASE_EARNABLES];
+      return [...(Array.isArray(state.customForgedItems) ? state.customForgedItems : []), ...BASE_EARNABLES];
     }
 
     function getLevel() {
       if (state.architectAscended) return { level: 100, pct: 100 };
-      const xp = Math.max(0, state.xp || 0);
+      const xp = Math.max(0, Number(state.xp) || 0);
       return {
         level: Math.floor(xp / 120) + 1,
         pct: Math.min(100, Math.round(((xp % 120) / 120) * 100))
@@ -1874,7 +392,7 @@
     }
 
     function isHighTierOperator(st = state) {
-      const lvl = st.architectAscended ? 100 : Math.floor((st.xp || 0) / 120) + 1;
+      const lvl = st.architectAscended ? 100 : Math.floor((Number(st.xp) || 0) / 120) + 1;
       const rk = st.architectAscended ? 10 : Math.min(10, Math.floor(lvl / 10) + 1);
       return !!(st.architectAscended || lvl >= 100 || rk >= 10);
     }
@@ -1910,19 +428,19 @@
     function grantArchitectArmory(st) {
       const allIds = allItems().map((g) => g.id);
       st.architectAscended = true;
-      st.xp = Math.max(st.xp || 0, 12000);
-      st.engrams = Math.max(st.engrams || 0, 99999);
-      st.fame = Math.max(st.fame || 0, 9999);
+      st.xp = Math.max(Number(st.xp) || 0, 12000);
+      st.engrams = Math.max(Number(st.engrams) || 0, 99999);
+      st.fame = Math.max(Number(st.fame) || 0, 9999);
       st.activeFrame = "Sovereign Prime";
       st.unlockedPoses = POSES.map((p) => p.id);
-      st.unlockedGear = Array.from(new Set([...(st.unlockedGear || []), ...allIds]));
+      st.unlockedGear = Array.from(new Set([...(Array.isArray(st.unlockedGear) ? st.unlockedGear : []), ...allIds]));
 
-      const activeRig = st.rigs?.[st.activeRigIndex || 0];
+      const activeRig = st.rigs?.[Number(st.activeRigIndex) || 0];
       if (activeRig) {
         activeRig.equipped = {
-          outfit: activeRig.equipped?.outfit || "out_prestige_empress",
+          outfit: activeRig.equipped?.outfit || "ur_nova_exosuit",
           bag: activeRig.equipped?.bag || "bag_holopack",
-          headgear: activeRig.equipped?.headgear || "head_shades",
+          headgear: activeRig.equipped?.headgear || "head_crown",
           weapon: activeRig.equipped?.weapon || "wpn_greatsword",
           hologlow: activeRig.equipped?.hologlow || "holo_wings"
         };
@@ -1933,9 +451,9 @@
       const prevR = getRank().rank;
       const prevL = getLevel().level;
       const xpG = xpOv !== null ? xpOv : fame + 10;
-      state.xp = (state.xp || 0) + xpG;
-      state.fame = (state.fame || 0) + fame;
-      if (!state.architectAscended) state.engrams = (state.engrams || 0) + eng;
+      state.xp = (Number(state.xp) || 0) + xpG;
+      state.fame = (Number(state.fame) || 0) + fame;
+      if (!state.architectAscended) state.engrams = (Number(state.engrams) || 0) + eng;
       if (getRank().rank > prevR) {
         state.activeFrame = getRank().frame;
         spawnFloatingText(`RANK ${getRank().rank} UNLOCKED`, window.innerWidth / 2, 90);
@@ -1952,28 +470,40 @@
     function toggleForgotMode(force) {
       const r = document.getElementById("authRecovBox");
       const l = document.getElementById("authLoginBox");
+      if (!r || !l) return;
       const show = typeof force === "boolean" ? force : r.style.display === "none";
       r.style.display = show ? "flex" : "none";
       l.style.display = show ? "none" : "flex";
-      document.getElementById("authErrorMsg").textContent = "";
+      const err = document.getElementById("authErrorMsg");
+      if (err) err.textContent = "";
     }
 
     async function handleAccountAuth() {
-      const u = document.getElementById("authUsername").value.trim();
-      const p = document.getElementById("authPasscode").value;
-      const rec = document.getElementById("authRecoveryPhrase").value.trim();
+      const u = document.getElementById("authUsername")?.value.trim() || "";
+      const p = document.getElementById("authPasscode")?.value || "";
+      const rec = document.getElementById("authRecoveryPhrase")?.value.trim() || "";
       const err = document.getElementById("authErrorMsg");
       if (!u || p.length < 3) {
-        err.textContent = "Enter a handle and passcode (3+ chars).";
+        if (err) err.textContent = "Enter a handle and passcode (3+ chars).";
         return;
       }
       const k = normHandle(u);
+      if (!k) {
+        if (err) err.textContent = "Use letters, numbers, _ or - in handle.";
+        return;
+      }
       const ph = await sha256Hex(p);
       const rh = rec ? await sha256Hex(rec.toLowerCase()) : "";
-      let accs = (await cloudGet("accounts")) || JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      let localAccs = {};
+      try {
+        localAccs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      } catch {}
+      const cloudAcc = await cloudGet(`accounts/${k}`);
+      const accs = { ...localAccs, ...(cloudAcc ? { [k]: cloudAcc } : {}) };
+
       if (accs[k]) {
         if (accs[k].passHash !== ph) {
-          err.textContent = "Incorrect passcode.";
+          if (err) err.textContent = "Incorrect passcode.";
           return;
         }
       } else {
@@ -1981,30 +511,41 @@
         localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs));
         await cloudPut(`accounts/${k}`, accs[k]);
       }
+
       currentUserKey = k;
       localStorage.setItem(SESSION_KEY, k);
-      const saved = (await cloudGet(`users/${k}`)) || JSON.parse(localStorage.getItem(`oo_u_${k}`) || "null");
+      let localSaved = null;
+      try {
+        localSaved = JSON.parse(localStorage.getItem(`oo_u_${k}`) || "null");
+      } catch {}
+      const cloudSaved = await cloudGet(`users/${k}`);
+      const saved = cloudSaved || localSaved;
       state = saved ? { ...freshState(u), ...saved, username: saved.username || u } : freshState(u);
       if (rh && !state.recoveryHash) state.recoveryHash = rh;
       if (state.architectAscended) grantArchitectArmory(state);
       await persistState();
-      err.textContent = "";
-      document.getElementById("authGate").classList.add("hidden");
+      if (err) err.textContent = "";
+      document.getElementById("authGate")?.classList.add("hidden");
       refreshAllUI();
       runLiveSyncPoll(true);
     }
 
     async function handlePasswordRecovery() {
-      const k = normHandle(document.getElementById("recovHandleInput").value.trim());
-      const v = document.getElementById("recovVerifyInput").value.trim();
-      const np = document.getElementById("recovNewPassInput").value;
-      const nd = document.getElementById("recovNewDisplayInput").value.trim();
+      const k = normHandle(document.getElementById("recovHandleInput")?.value.trim() || "");
+      const v = document.getElementById("recovVerifyInput")?.value.trim() || "";
+      const np = document.getElementById("recovNewPassInput")?.value || "";
+      const nd = document.getElementById("recovNewDisplayInput")?.value.trim() || "";
       const err = document.getElementById("authErrorMsg");
       if (!k || !v || np.length < 3) {
-        err.textContent = "Fill handle, recovery phrase/key, and new passcode.";
+        if (err) err.textContent = "Fill handle, recovery phrase/key, and new passcode.";
         return;
       }
-      const accs = (await cloudGet("accounts")) || JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      let localAccs = {};
+      try {
+        localAccs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      } catch {}
+      const cloudAcc = await cloudGet(`accounts/${k}`);
+      const accs = { ...localAccs, ...(cloudAcc ? { [k]: cloudAcc } : {}) };
       const vh = await sha256Hex(v.toLowerCase());
       const rh = await sha256Hex(v);
       const archH = [
@@ -2012,7 +553,7 @@
         ...(SARAHI_SECRET_PHRASE ? [await sha256Hex(SARAHI_SECRET_PHRASE)] : [])
       ];
       if (accs[k]?.recoveryHash !== vh && !archH.includes(vh) && !archH.includes(rh)) {
-        err.textContent = "Recovery check failed.";
+        if (err) err.textContent = "Recovery check failed.";
         return;
       }
       accs[k] = {
@@ -2024,27 +565,36 @@
       await cloudPut(`accounts/${k}`, accs[k]);
       currentUserKey = k;
       localStorage.setItem(SESSION_KEY, k);
-      const saved = (await cloudGet(`users/${k}`)) || JSON.parse(localStorage.getItem(`oo_u_${k}`) || "null");
+      let localSaved = null;
+      try {
+        localSaved = JSON.parse(localStorage.getItem(`oo_u_${k}`) || "null");
+      } catch {}
+      const cloudSaved = await cloudGet(`users/${k}`);
+      const saved = cloudSaved || localSaved;
       state = { ...freshState(accs[k].displayName), ...(saved || {}), username: accs[k].displayName };
       if (state.architectAscended) grantArchitectArmory(state);
       await persistState();
       toggleForgotMode(false);
-      document.getElementById("authGate").classList.add("hidden");
+      document.getElementById("authGate")?.classList.add("hidden");
       refreshAllUI();
     }
 
     async function updateDisplayHandle() {
-      const v = document.getElementById("selfDisplayHandleInput").value.trim();
+      const inp = document.getElementById("selfDisplayHandleInput");
+      const v = inp?.value.trim() || "";
       if (!v || !currentUserKey) return;
       pushUndo();
       state.username = v;
-      const accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      let accs = {};
+      try {
+        accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+      } catch {}
       if (accs[currentUserKey]) {
         accs[currentUserKey].displayName = v;
         localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs));
         await cloudPut(`accounts/${currentUserKey}`, accs[currentUserKey]);
       }
-      document.getElementById("selfDisplayHandleInput").value = "";
+      if (inp) inp.value = "";
       await persistState();
       updateHeader();
       openProfileModal("self");
@@ -2052,33 +602,46 @@
 
     function logoutUser() {
       localStorage.removeItem(SESSION_KEY);
-      document.getElementById("authPasscode").value = "";
-      document.getElementById("authGate").classList.remove("hidden");
+      const pass = document.getElementById("authPasscode");
+      if (pass) pass.value = "";
+      document.getElementById("authGate")?.classList.remove("hidden");
     }
 
-    function resumeSession() {
+    async function resumeSession() {
       const k = localStorage.getItem(SESSION_KEY);
       if (!k) return;
-      const accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
-      const raw = localStorage.getItem(`oo_u_${k}`);
-      if (accs[k] && raw) {
+      let accs = {};
+      let raw = null;
+      try {
+        accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+        raw = JSON.parse(localStorage.getItem(`oo_u_${k}`) || "null");
+      } catch {}
+      const cloudSaved = await cloudGet(`users/${k}`);
+      const saved = cloudSaved || raw;
+      if (saved || accs[k]) {
+        const displayName = saved?.username || accs[k]?.displayName || k;
         currentUserKey = k;
-        state = { ...freshState(accs[k].displayName), ...JSON.parse(raw) };
+        state = { ...freshState(displayName), ...(saved || {}), username: displayName };
         if (state.architectAscended) grantArchitectArmory(state);
-        document.getElementById("authGate").classList.add("hidden");
+        document.getElementById("authGate")?.classList.add("hidden");
+        refreshAllUI();
+        runLiveSyncPoll(true);
       }
     }
 
     async function persistState(toast = false) {
       if (!currentUserKey) return;
       state.lastSeen = Date.now();
-      localStorage.setItem(`oo_u_${currentUserKey}`, JSON.stringify(state));
+      try {
+        localStorage.setItem(`oo_u_${currentUserKey}`, JSON.stringify(state));
+      } catch {}
       if (FIREBASE_DB_URL) await cloudPut(`users/${currentUserKey}`, state);
       if (toast) spawnFloatingText("SYNCED", window.innerWidth / 2, 95);
     }
 
     async function verifyArchitectKey(ev) {
-      const raw = document.getElementById("architectKeyInput").value.trim();
+      const inp = document.getElementById("architectKeyInput");
+      const raw = inp?.value.trim() || "";
       if (!ARCHITECT_USERS.includes(normHandle(state.username))) {
         return alert("Architect signature restricted.");
       }
@@ -2088,14 +651,17 @@
         SARAHI_SECRET_PHRASE ? await sha256Hex(SARAHI_SECRET_PHRASE) : ""
       ];
       if (!valid.includes(h)) return alert("Invalid key.");
-      document.getElementById("architectKeyInput").value = "";
+      if (inp) inp.value = "";
       previewGear = {};
-      document.getElementById("previewBanner").style.display = "none";
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
       grantArchitectArmory(state);
       const rb = document.getElementById("architectRibbon");
-      rb.classList.remove("active");
-      void rb.offsetWidth;
-      rb.classList.add("active");
+      if (rb) {
+        rb.classList.remove("active");
+        void rb.offsetWidth;
+        rb.classList.add("active");
+      }
       await persistState();
       refreshAllUI();
       openProfileModal("self");
@@ -2107,14 +673,14 @@
         localStorage.setItem(FRIENDS_KEY, JSON.stringify(c));
         return {
           requests: Array.isArray(c.requests) ? c.requests : [],
-          accepted: c.accepted || {}
+          accepted: c.accepted && typeof c.accepted === "object" ? c.accepted : {}
         };
       }
       try {
         const p = JSON.parse(localStorage.getItem(FRIENDS_KEY) || '{"requests":[],"accepted":{}}');
         return {
           requests: Array.isArray(p.requests) ? p.requests : [],
-          accepted: p.accepted || {}
+          accepted: p.accepted && typeof p.accepted === "object" ? p.accepted : {}
         };
       } catch {
         return { requests: [], accepted: {} };
@@ -2123,7 +689,7 @@
 
     async function sendFriendRequestByInput(ev) {
       const inp = document.getElementById("friendHandleInput");
-      const t = inp.value.trim();
+      const t = inp?.value.trim() || "";
       if (!t) return;
       inp.value = "";
       const mk = normHandle(state.username);
@@ -2255,8 +821,10 @@
       if (!w) return;
       w.style.display = "flex";
       w.classList.remove("min");
-      document.getElementById("dmMinimizeBtn").textContent = "−";
-      document.getElementById("dmMiniTitle").textContent = `🔒 AES-GCM // ${friend.toUpperCase()}`;
+      const minBtn = document.getElementById("dmMinimizeBtn");
+      if (minBtn) minBtn.textContent = "−";
+      const titleEl = document.getElementById("dmMiniTitle");
+      if (titleEl) titleEl.textContent = `🔒 AES-GCM // ${friend.toUpperCase()}`;
       safeRenderDmStrip(true);
       pollDmTyping();
     }
@@ -2265,7 +833,8 @@
       const w = document.getElementById("dmMiniWidget");
       if (!w) return;
       const m = w.classList.toggle("min");
-      document.getElementById("dmMinimizeBtn").textContent = m ? "+" : "−";
+      const minBtn = document.getElementById("dmMinimizeBtn");
+      if (minBtn) minBtn.textContent = m ? "+" : "−";
     }
 
     function closeDmMiniWidget() {
@@ -2489,7 +1058,8 @@
 
     function toggleAutoOrbit() {
       orbitOn = !orbitOn;
-      document.getElementById("autoOrbitBtn").textContent = `Orbit: ${orbitOn ? "ON" : "OFF"}`;
+      const btn = document.getElementById("autoOrbitBtn");
+      if (btn) btn.textContent = `Orbit: ${orbitOn ? "ON" : "OFF"}`;
     }
 
     function slotItem(s) {
@@ -2502,7 +1072,8 @@
       pushUndo();
       getRig().equipped[s] = "none";
       delete previewGear[s];
-      document.getElementById("previewBanner").style.display = "none";
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
       persistState();
       renderAvatarStudio();
     }
@@ -2517,7 +1088,8 @@
         hologlow: "none"
       };
       previewGear = {};
-      document.getElementById("previewBanner").style.display = "none";
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
       persistState();
       renderAvatarStudio();
     }
@@ -2525,7 +1097,8 @@
     function cycleUnlockedStance() {
       const r = getRig();
       const u = state.architectAscended ? POSES.map((p) => p.id) : state.unlockedPoses;
-      r.pose = u[(u.indexOf(r.pose) + 1) % u.length];
+      if (!u.length) return;
+      r.pose = u[(u.indexOf(r.pose) + 1 + u.length) % u.length];
       persistState();
       renderAvatarStudio();
     }
@@ -2536,11 +1109,12 @@
       cvs.addEventListener("pointerdown", (e) => {
         isDraggingRig = true;
         orbitOn = false;
-        document.getElementById("autoOrbitBtn").textContent = "Orbit: OFF";
+        const btn = document.getElementById("autoOrbitBtn");
+        if (btn) btn.textContent = "Orbit: OFF";
         dragStartX = e.clientX;
         dragStartYaw = avaYaw;
         cvs.style.cursor = "grabbing";
-        cvs.setPointerCapture(e.pointerId);
+        try { cvs.setPointerCapture(e.pointerId); } catch {}
       });
       cvs.addEventListener("pointermove", (e) => {
         if (!isDraggingRig) return;
@@ -2589,11 +1163,13 @@
       const dpr = window.devicePixelRatio || 1;
       const w = cvs.clientWidth || parseInt(cvs.width, 10);
       const h = cvs.clientHeight || parseInt(cvs.height, 10);
+      if (!w || !h) return;
       if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
         cvs.width = Math.round(w * dpr);
         cvs.height = Math.round(h * dpr);
       }
       const ctx = cvs.getContext("2d");
+      if (!ctx) return;
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
@@ -2607,7 +1183,8 @@
       const hair = rig.hairStyle || "pixie";
       const outId = slotItem("outfit");
       const outMeta = allItems().find((i) => i.id === outId);
-      const isPrest = !!outMeta?.prestige;
+      const isPrest = !!(outMeta?.prestige || outMeta?.ultraRare);
+      const isUltra = !!outMeta?.ultraRare;
       const highTier = isHighTierOperator(state);
       const yaw = ((studio ? avaYaw : Math.sin(t * 0.015) * 20) * Math.PI) / 180;
       const cy = Math.cos(yaw);
@@ -2618,10 +1195,15 @@
       const gc = rig.glowColor || "#38bdf8";
       const pulse = getAudioLevel() * 8 + (typeCombo >= 10 ? Math.min(8, typeCombo * 0.25) : 0);
 
+      const isArmor = [
+        "out_arm_vanguard", "out_arm_aegis", "out_arm_titan",
+        "ur_valkyrie_solar", "ur_leviathan_plate", "ur_oni_shogun", "ur_nova_exosuit"
+      ].includes(outId);
+
       if (highTier || isPrest) {
-        const auraR = (highTier ? 92 : 76) + Math.sin(t * 0.05) * 5;
+        const auraR = (isUltra || highTier ? 96 : 78) + Math.sin(t * 0.05) * 5;
         const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, auraR);
-        aura.addColorStop(0, highTier ? "rgba(192, 132, 252, 0.3)" : "rgba(56, 189, 248, 0.2)");
+        aura.addColorStop(0, isUltra ? "rgba(250, 204, 21, 0.28)" : (highTier ? "rgba(192, 132, 252, 0.3)" : "rgba(56, 189, 248, 0.2)"));
         aura.addColorStop(0.55, "rgba(56, 189, 248, 0.14)");
         aura.addColorStop(1, "rgba(255, 255, 255, 0)");
         ctx.fillStyle = aura;
@@ -2681,9 +1263,9 @@
         rh = { x: 12, y: 8, z: 20 };
       }
 
-      ctx.strokeStyle = highTier ? "#ffffff" : gc;
-      ctx.shadowColor = highTier ? "#38bdf8" : gc;
-      ctx.shadowBlur = highTier ? 20 : 10;
+      ctx.strokeStyle = isUltra ? "#facc15" : (highTier ? "#ffffff" : gc);
+      ctx.shadowColor = isUltra ? "#facc15" : (highTier ? "#38bdf8" : gc);
+      ctx.shadowBlur = highTier || isUltra ? 22 : 10;
       ctx.lineWidth = highTier || isPrest ? 2.5 : 1.7;
       ctx.beginPath();
       ctx.ellipse(0, 108, 54 + br * 2 + pulse, 14 + pulse * 0.25, 0, 0, Math.PI * 2);
@@ -2695,7 +1277,6 @@
       ctx.ellipse(0, 108, 38 + pulse * 0.5, 9.5, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = highTier ? "#ffffff" : gc;
       for (let k = 0; k < 8; k++) {
         const a = yaw + (k * Math.PI) / 4;
         ctx.beginPath();
@@ -2723,14 +1304,14 @@
       if (holo === "holo_wings") {
         ctx.strokeStyle = gc;
         ctx.shadowColor = gc;
-        ctx.shadowBlur = highTier ? 16 : 7;
+        ctx.shadowBlur = highTier ? 18 : 8;
         ctx.lineWidth = 2.2;
         const fl = Math.sin(t * 0.07) * 7;
         [-1, 1].forEach((d) => {
           const r = p3(d * 14, fy - 12, -8, yaw);
-          const tp = p3(d * 64, fy - 50 + fl, -20, yaw);
-          const mid = p3(d * 46, fy - 16 + fl * 0.5, -14, yaw);
-          const lw = p3(d * 50, fy + 16, -16, yaw);
+          const tp = p3(d * 66, fy - 52 + fl, -20, yaw);
+          const mid = p3(d * 48, fy - 16 + fl * 0.5, -14, yaw);
+          const lw = p3(d * 52, fy + 18, -16, yaw);
           ctx.beginPath();
           ctx.moveTo(r.x, r.y);
           ctx.quadraticCurveTo(tp.x, tp.y, mid.x, mid.y);
@@ -2746,10 +1327,10 @@
         ctx.shadowBlur = highTier ? 14 : 6;
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 1.4;
-        for (let i = 0; i < 5; i++) {
-          const a = t * 0.045 + (i * Math.PI * 2) / 5 + yaw;
+        for (let i = 0; i < 6; i++) {
+          const a = t * 0.045 + (i * Math.PI * 2) / 6 + yaw;
           const sp = p3(Math.cos(a) * 56, fy + Math.sin(i + t * 0.05) * 14, Math.sin(a) * 56, 0);
-          const sz = 6 * sp.sc;
+          const sz = 6.5 * sp.sc;
           ctx.fillStyle = gc;
           ctx.beginPath();
           ctx.moveTo(sp.x, sp.y - sz);
@@ -2767,16 +1348,90 @@
       ctx.translate(0, fy);
       ctx.rotate(tilt);
 
-      if (!back && (outId === "out_prestige_mantle" || outId === "out_prestige_empress")) {
+      if (outId === "ur_chronos_regalia") {
+        ctx.save();
+        const wh = p3(0, -14, -14, yaw);
+        ctx.translate(wh.x, wh.y);
+        ctx.rotate(t * 0.025);
+        ctx.strokeStyle = "#facc15";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 38 * wh.sc, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let sp = 0; sp < 8; sp++) {
+          const ang = (sp * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * 14 * wh.sc, Math.sin(ang) * 14 * wh.sc);
+          ctx.lineTo(Math.cos(ang) * 38 * wh.sc, Math.sin(ang) * 38 * wh.sc);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (outId === "ur_cyber_kitsune") {
+        [-1, 1].forEach((side) => {
+          for (let tl = 0; tl < 3; tl++) {
+            const wave = Math.sin(t * 0.09 + tl + side) * 8;
+            const root = p3(side * 8, 22, -10, yaw);
+            const ctrl = p3(side * (34 + tl * 10), 6 + wave, -18, yaw);
+            const tip = p3(side * (48 + tl * 12), -24 + wave, -24, yaw);
+            ctx.strokeStyle = tl % 2 === 0 ? gc : "#ffffff";
+            ctx.shadowColor = gc;
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(root.x, root.y);
+            ctx.quadraticCurveTo(ctrl.x, ctrl.y, tip.x, tip.y);
+            ctx.stroke();
+          }
+        });
+        ctx.shadowBlur = 0;
+      } else if (outId === "ur_nova_exosuit") {
+        [-1, 1].forEach((d) => {
+          const jetTop = p3(d * 18, -32, -12, yaw);
+          const jetOut = p3(d * 34, -46 + Math.sin(t * 0.12) * 3, -16, yaw);
+          const jetBot = p3(d * 16, -8, -10, yaw);
+          ctx.fillStyle = shade(oc, 0.6);
+          ctx.strokeStyle = gc;
+          ctx.shadowColor = gc;
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(jetTop.x, jetTop.y);
+          ctx.lineTo(jetOut.x, jetOut.y);
+          ctx.lineTo(jetBot.x, jetBot.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.shadowBlur = 0;
+      } else if (outId === "ur_void_shroud") {
+        const vr = p3(0, -6, -10, yaw);
+        ctx.strokeStyle = "#c084fc";
+        ctx.shadowColor = "#c084fc";
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(vr.x, vr.y, 48 * vr.sc, 20 * vr.sc, Math.sin(t * 0.03) * 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      if (!back && [
+        "out_prestige_mantle", "out_prestige_empress", "ur_void_shroud",
+        "ur_leviathan_plate", "ur_phantom_trench", "ur_monarch_robes"
+      ].includes(outId)) {
         const cw = Math.sin(t * 0.08) * 6;
-        const extY = outId === "out_prestige_empress" ? 106 : 90;
-        const extX = outId === "out_prestige_empress" ? 24 : 16;
-        const c1 = p3(-sw + 1, -22, -7, yaw);
-        const c2 = p3(sw - 1, -22, -7, yaw);
+        const extY = ["out_prestige_empress", "ur_monarch_robes"].includes(outId) ? 106 : 94;
+        const extX = ["ur_void_shroud", "ur_monarch_robes"].includes(outId) ? 26 : 18;
+        const c1 = p3(-sw - 2, -22, -7, yaw);
+        const c2 = p3(sw + 2, -22, -7, yaw);
         const c3 = p3(hw + extX, extY + cw, -22, yaw);
         const c4 = p3(-hw - extX, extY - cw, -22, yaw);
-        ctx.fillStyle = shade(oc, 0.72);
-        ctx.strokeStyle = gc;
+        ctx.fillStyle = outId === "ur_void_shroud" ? "rgba(18, 12, 34, 0.92)" : shade(oc, 0.72);
+        ctx.strokeStyle = isUltra ? "#ffffff" : gc;
+        ctx.shadowColor = gc;
+        ctx.shadowBlur = isUltra ? 14 : 6;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(c1.x, c1.y);
@@ -2786,19 +1441,25 @@
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+        ctx.shadowBlur = 0;
       }
 
       const hasOut = !!(outId && outId !== "none");
-      const hasPants = hasOut && !["out_fem_skirt", "out_fem_slip", "out_prestige_ballgown", "out_prestige_empress"].includes(outId);
+      const skirtStyle = [
+        "out_fem_skirt", "out_fem_slip", "out_prestige_ballgown",
+        "out_prestige_empress", "ur_prism_gown", "ur_cyber_kitsune"
+      ].includes(outId);
       const isCargo = outId === "out_y2k_track";
-      const isTrouser = outId === "out_lux_suit";
-      const pCol = isTrouser ? shade(oc, 0.85) : (hasPants ? shade(oc, 0.65) : "#cbd5e1");
+      const isTrouser = ["out_lux_suit", "ur_chronos_regalia", "ur_phantom_trench"].includes(outId);
+      const pCol = !hasOut
+        ? "#1e293b"
+        : (isTrouser ? shade(oc, 0.85) : (!skirtStyle ? shade(oc, 0.65) : "#cbd5e1"));
 
       [
         { h: p3(-10, 34, 0, yaw), f: p3(lf.x, lf.y, lf.z, yaw) },
         { h: p3(10, 34, 0, yaw), f: p3(rf.x, rf.y, rf.z, yaw) }
       ].sort((a, b) => b.f.z - a.f.z).forEach((l) => {
-        const legW = isCargo ? 13.5 : (isTrouser ? 10 : 11);
+        const legW = isArmor ? 14 : (isCargo ? 13.5 : (isTrouser ? 10.5 : 11));
         ctx.strokeStyle = "#090a0f";
         ctx.lineWidth = legW * l.f.sc;
         ctx.lineCap = "round";
@@ -2814,7 +1475,17 @@
         ctx.lineTo(l.f.x, l.f.y);
         ctx.stroke();
 
-        if (isCargo) {
+        if (isArmor) {
+          const midX = (l.h.x + l.f.x) * 0.5;
+          const midY = (l.h.y + l.f.y) * 0.5;
+          ctx.fillStyle = shade(oc, 0.52);
+          ctx.strokeStyle = isUltra ? "#ffffff" : gc;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(midX - 6.5 * l.f.sc, midY - 6 * l.f.sc, 13 * l.f.sc, 24 * l.f.sc, 3);
+          ctx.fill();
+          ctx.stroke();
+        } else if (isCargo) {
           const midX = (l.h.x + l.f.x) * 0.5;
           const midY = (l.h.y + l.f.y) * 0.5;
           ctx.fillStyle = shade(oc, 0.78);
@@ -2824,7 +1495,7 @@
           ctx.strokeRect(midX - 7 * l.f.sc, midY - 4 * l.f.sc, 14 * l.f.sc, 8 * l.f.sc);
         }
 
-        ctx.fillStyle = ac;
+        ctx.fillStyle = hasOut ? ac : "#475569";
         ctx.fillRect(l.f.x - 6.5 * l.f.sc, l.f.y - 5 * l.f.sc, 13 * l.f.sc, 9.5 * l.f.sc);
       });
 
@@ -2835,18 +1506,47 @@
       const hiL = p3(-hw, 34, 0, yaw);
       const hiR = p3(hw, 34, 0, yaw);
 
-      if (hasOut) {
+      if (!hasOut) {
+        ctx.fillStyle = "#161b26";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(shL.x, shL.y);
+        ctx.lineTo(shR.x, shR.y);
+        ctx.lineTo(waR.x, waR.y);
+        ctx.lineTo(hiR.x, hiR.y);
+        ctx.lineTo(hiL.x, hiL.y);
+        ctx.lineTo(waL.x, waL.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (!back) {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 1.4;
+          const colL = p3(-7, -23, 6, yaw);
+          const colR = p3(7, -23, 6, yaw);
+          const core = p3(0, -6, 7, yaw);
+          ctx.beginPath();
+          ctx.moveTo(colL.x, colL.y);
+          ctx.lineTo(core.x, core.y);
+          ctx.lineTo(colR.x, colR.y);
+          ctx.moveTo(waL.x, waL.y);
+          ctx.lineTo(waR.x, waR.y);
+          ctx.stroke();
+        }
+      } else {
         ctx.fillStyle = shade(oc, 0.88 + Math.abs(cy) * 0.2);
-        ctx.strokeStyle = gc;
+        ctx.strokeStyle = isUltra ? "#ffffff" : gc;
         ctx.shadowColor = gc;
-        ctx.shadowBlur = highTier ? 18 : (isPrest ? 12 : 5);
-        ctx.lineWidth = highTier || isPrest ? 2.2 : 1.6;
+        ctx.shadowBlur = highTier || isUltra ? 20 : (isPrest || isArmor ? 12 : 5);
+        ctx.lineWidth = highTier || isPrest || isArmor ? 2.2 : 1.6;
 
         if (outId === "out_y2k_hoodie") {
           const hShL = p3(-sw - 4, -25, 0, yaw);
           const hShR = p3(sw + 4, -25, 0, yaw);
-          const hWaL = p3(-ww - 5, 13, 0, yaw);
-          const hWaR = p3(ww + 5, 13, 0, yaw);
+          const hWaL = p3(-ww - 5, 14, 0, yaw);
+          const hWaR = p3(ww + 5, 14, 0, yaw);
           ctx.beginPath();
           ctx.moveTo(hShL.x, hShL.y);
           ctx.lineTo(hShR.x, hShR.y);
@@ -2856,18 +1556,22 @@
           ctx.fill();
           ctx.stroke();
           ctx.shadowBlur = 0;
+
           if (!back) {
             ctx.strokeStyle = ac;
             ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(hWaL.x, hWaL.y);
-            ctx.lineTo(hWaR.x, hWaR.y);
-            ctx.stroke();
+            const kL = p3(-ww * 0.7, 2, 7, yaw);
+            const kR = p3(ww * 0.7, 2, 7, yaw);
+            ctx.strokeRect(kL.x, kL.y, kR.x - kL.x, 10);
           }
-        } else if (outId === "out_y2k_track") {
+        } else if (isArmor) {
+          const armScale = ["out_arm_titan", "ur_leviathan_plate", "ur_nova_exosuit"].includes(outId) ? 7 : 4;
+          const aShL = p3(-sw - armScale, -26, 0, yaw);
+          const aShR = p3(sw + armScale, -26, 0, yaw);
+          ctx.fillStyle = shade(oc, 0.55);
           ctx.beginPath();
-          ctx.moveTo(shL.x, shL.y);
-          ctx.lineTo(shR.x, shR.y);
+          ctx.moveTo(aShL.x, aShL.y);
+          ctx.lineTo(aShR.x, aShR.y);
           ctx.lineTo(waR.x, waR.y);
           ctx.lineTo(hiR.x, hiR.y);
           ctx.lineTo(hiL.x, hiL.y);
@@ -2875,88 +1579,94 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          ctx.shadowBlur = 0;
-          if (!back) {
-            ctx.strokeStyle = ac;
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            ctx.moveTo(shL.x + 3, shL.y);
-            ctx.lineTo(hiL.x + 2, hiL.y);
-            ctx.moveTo(shR.x - 3, shR.y);
-            ctx.lineTo(hiR.x - 2, hiR.y);
-            ctx.stroke();
-          }
-        } else if (outId === "out_arm_vanguard" || outId === "out_arm_aegis") {
-          const isAegis = outId === "out_arm_aegis";
-          const pL = p3(-sw - (isAegis ? 4 : 2), -26, 0, yaw);
-          const pR = p3(sw + (isAegis ? 4 : 2), -26, 0, yaw);
+
+          const gL = p3(-14, -29, 4, yaw);
+          const gR = p3(14, -29, 4, yaw);
+          const gBL = p3(-16, -21, 6, yaw);
+          const gBR = p3(16, -21, 6, yaw);
+          ctx.fillStyle = shade(oc, 0.78);
           ctx.beginPath();
-          ctx.moveTo(pL.x, pL.y);
-          ctx.lineTo(pR.x, pR.y);
-          ctx.lineTo(waR.x, waR.y);
-          ctx.lineTo(hiR.x, hiR.y);
-          ctx.lineTo(hiL.x, hiL.y);
-          ctx.lineTo(waL.x, waL.y);
+          ctx.moveTo(gL.x, gL.y);
+          ctx.lineTo(gR.x, gR.y);
+          ctx.lineTo(gBR.x, gBR.y);
+          ctx.lineTo(gBL.x, gBL.y);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          ctx.shadowBlur = 0;
-          if (!back) {
-            ctx.strokeStyle = isAegis ? "#ffffff" : ac;
-            ctx.lineWidth = isAegis ? 2.4 : 1.8;
-            const cTop = p3(0, -18, 8, yaw);
-            const cBot = p3(0, 12, 8, yaw);
-            ctx.beginPath();
-            ctx.moveTo(cTop.x, cTop.y);
-            ctx.lineTo(cBot.x, cBot.y);
-            ctx.stroke();
-          }
-        } else if (outId === "out_lux_suit") {
-          ctx.beginPath();
-          ctx.moveTo(shL.x, shL.y);
-          ctx.lineTo(shR.x, shR.y);
-          ctx.lineTo(waR.x, waR.y);
-          ctx.lineTo(hiR.x, hiR.y);
-          ctx.lineTo(hiL.x, hiL.y);
-          ctx.lineTo(waL.x, waL.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-          if (!back) {
-            ctx.strokeStyle = ac;
+
+          const padOut = ["out_arm_titan", "ur_oni_shogun", "ur_leviathan_plate"].includes(outId) ? 14 : 10;
+          const padUp = ["ur_valkyrie_solar", "ur_oni_shogun", "ur_leviathan_plate"].includes(outId) ? 11 : 7;
+          [-1, 1].forEach((dir) => {
+            const pRoot = p3(dir * (sw - 2), -25, 2, yaw);
+            const pPeak = p3(dir * (sw + padOut), -26 - padUp, 3, yaw);
+            const pOuter = p3(dir * (sw + padOut + 5), -9, 0, yaw);
+            const pLower = p3(dir * (sw + 1), -3, 2, yaw);
+            ctx.fillStyle = outId === "ur_valkyrie_solar" ? "#f8fafc" : shade(oc, 0.95);
+            ctx.strokeStyle = outId === "ur_valkyrie_solar" ? "#facc15" : (isUltra ? "#ffffff" : gc);
             ctx.lineWidth = 2.2;
-            const lapL = p3(-4, -22, 7, yaw);
-            const lapR = p3(4, -22, 7, yaw);
-            const tie = p3(0, 10, 7, yaw);
             ctx.beginPath();
-            ctx.moveTo(lapL.x, lapL.y);
-            ctx.lineTo(tie.x, tie.y);
-            ctx.lineTo(lapR.x, lapR.y);
+            ctx.moveTo(pRoot.x, pRoot.y);
+            ctx.lineTo(pPeak.x, pPeak.y);
+            ctx.lineTo(pOuter.x, pOuter.y);
+            ctx.lineTo(pLower.x, pLower.y);
+            ctx.closePath();
+            ctx.fill();
             ctx.stroke();
-          }
-        } else if (outId === "out_prestige_seraph") {
-          const sShL = p3(-sw - 5, -27, 0, yaw);
-          const sShR = p3(sw + 5, -27, 0, yaw);
-          ctx.beginPath();
-          ctx.moveTo(sShL.x, sShL.y);
-          ctx.lineTo(sShR.x, sShR.y);
-          ctx.lineTo(waR.x, waR.y);
-          ctx.lineTo(hiR.x, hiR.y);
-          ctx.lineTo(hiL.x, hiL.y);
-          ctx.lineTo(waL.x, waL.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.shadowBlur = 0;
+
+            const pMid1 = p3(dir * (sw + 2), -14, 3, yaw);
+            const pMid2 = p3(dir * (sw + padOut + 2), -13, 2, yaw);
+            ctx.beginPath();
+            ctx.moveTo(pMid1.x, pMid1.y);
+            ctx.lineTo(pMid2.x, pMid2.y);
+            ctx.stroke();
+          });
+
+          [-1, 1].forEach((dir) => {
+            const tTopIn = p3(dir * (ww - 1), 12, 4, yaw);
+            const tTopOut = p3(dir * (hw + 4), 14, 2, yaw);
+            const tBotOut = p3(dir * (hw + 9), 42, 2, yaw);
+            const tBotIn = p3(dir * (hw - 2), 38, 4, yaw);
+            ctx.fillStyle = shade(oc, 0.72);
+            ctx.beginPath();
+            ctx.moveTo(tTopIn.x, tTopIn.y);
+            ctx.lineTo(tTopOut.x, tTopOut.y);
+            ctx.lineTo(tBotOut.x, tBotOut.y);
+            ctx.lineTo(tBotIn.x, tBotIn.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+
           if (!back) {
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 2.5;
+            const cTL = p3(-sw * 0.78, -20, 8, yaw);
+            const cTR = p3(sw * 0.78, -20, 8, yaw);
+            const cBR = p3(ww * 0.72, 6, 8, yaw);
+            const cBL = p3(-ww * 0.72, 6, 8, yaw);
+            ctx.fillStyle = shade(oc, 1.08);
+            ctx.strokeStyle = ac;
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(waL.x, waL.y);
-            ctx.lineTo(waR.x, waR.y);
+            ctx.moveTo(cTL.x, cTL.y);
+            ctx.lineTo(cTR.x, cTR.y);
+            ctx.lineTo(cBR.x, cBR.y);
+            ctx.lineTo(cBL.x, cBL.y);
+            ctx.closePath();
+            ctx.fill();
             ctx.stroke();
+
+            const core = p3(0, -8, 10, yaw);
+            ctx.fillStyle = isUltra ? "#facc15" : gc;
+            ctx.shadowColor = isUltra ? "#facc15" : gc;
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.moveTo(core.x, core.y - 6 * core.sc);
+            ctx.lineTo(core.x + 5 * core.sc, core.y);
+            ctx.lineTo(core.x, core.y + 6 * core.sc);
+            ctx.lineTo(core.x - 5 * core.sc, core.y);
+            ctx.closePath();
+            ctx.fill();
           }
+          ctx.shadowBlur = 0;
         } else {
           ctx.beginPath();
           ctx.moveTo(shL.x, shL.y);
@@ -2969,13 +1679,36 @@
           ctx.fill();
           ctx.stroke();
           ctx.shadowBlur = 0;
+
           if (!back) {
             ctx.strokeStyle = ac;
             ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.moveTo(waL.x, waL.y);
-            ctx.lineTo(waR.x, waR.y);
-            ctx.stroke();
+            if (["out_lux_suit", "ur_chronos_regalia", "ur_phantom_trench"].includes(outId)) {
+              const lapL = p3(-5, -23, 7, yaw);
+              const lapR = p3(5, -23, 7, yaw);
+              const vTip = p3(0, 8, 7, yaw);
+              ctx.beginPath();
+              ctx.moveTo(lapL.x, lapL.y);
+              ctx.lineTo(vTip.x, vTip.y);
+              ctx.lineTo(lapR.x, lapR.y);
+              ctx.stroke();
+            } else if (outId === "ur_cyber_kitsune") {
+              const k1 = p3(-sw * 0.7, -23, 7, yaw);
+              const k2 = p3(ww * 0.8, 8, 7, yaw);
+              const k3 = p3(sw * 0.7, -23, 7, yaw);
+              const k4 = p3(-ww * 0.8, 8, 7, yaw);
+              ctx.beginPath();
+              ctx.moveTo(k1.x, k1.y);
+              ctx.lineTo(k2.x, k2.y);
+              ctx.moveTo(k3.x, k3.y);
+              ctx.lineTo(k4.x, k4.y);
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(waL.x, waL.y);
+              ctx.lineTo(waR.x, waR.y);
+              ctx.stroke();
+            }
           }
         }
 
@@ -3011,17 +1744,36 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-        } else if (outId === "out_prestige_ballgown" || outId === "out_prestige_empress" || outId === "out_prestige_seraph") {
+        } else if (outId === "ur_phantom_trench") {
+          [-1, 1].forEach((dir) => {
+            const cTop = p3(dir * ww, 10, 3, yaw);
+            const cBotOut = p3(dir * (hw + 14), 84, 2, yaw);
+            const cBotIn = p3(dir * 3, 82, 4, yaw);
+            ctx.fillStyle = shade(oc, 0.85);
+            ctx.strokeStyle = gc;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(cTop.x, cTop.y);
+            ctx.lineTo(cBotOut.x, cBotOut.y);
+            ctx.lineTo(cBotIn.x, cBotIn.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+        } else if ([
+          "out_prestige_ballgown", "out_prestige_empress", "out_prestige_seraph",
+          "ur_prism_gown", "ur_cyber_kitsune", "ur_monarch_robes"
+        ].includes(outId)) {
           const rp = Math.sin(t * 0.08) * 5;
-          const flare = outId === "out_prestige_ballgown" ? 30 : 24;
+          const flare = ["out_prestige_ballgown", "ur_prism_gown"].includes(outId) ? 30 : 22;
           const g1 = p3(-ww - 1, 10, 0, yaw);
           const g2 = p3(ww + 1, 10, 0, yaw);
           const g3 = p3(hw + flare, 96 - rp, 5, yaw);
           const g4 = p3(-hw - flare, 96 + rp, 5, yaw);
           ctx.fillStyle = shade(oc, 0.96);
-          ctx.strokeStyle = highTier ? "#ffffff" : gc;
+          ctx.strokeStyle = isUltra || highTier ? "#ffffff" : gc;
           ctx.shadowColor = gc;
-          ctx.shadowBlur = highTier ? 16 : 8;
+          ctx.shadowBlur = isUltra || highTier ? 16 : 8;
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.moveTo(g1.x, g1.y);
@@ -3050,43 +1802,57 @@
         ctx.fillStyle = shade(oc, 0.8);
         ctx.strokeStyle = gc;
         ctx.shadowColor = gc;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 10;
         ctx.lineWidth = 1.8;
         ctx.fillRect(bp.x - 11, bp.y - 13, 22, 26);
         ctx.strokeRect(bp.x - 11, bp.y - 13, 22, 26);
+        ctx.shadowBlur = 0;
+      } else if (bag === "bag_reliquary") {
+        const orb = p3(-hw - 14, 16 + Math.sin(t * 0.08) * 4, 4, yaw);
+        ctx.fillStyle = gc;
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = gc;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, 8 * orb.sc, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
       const lhp = p3(lh.x, lh.y, lh.z, yaw);
       const rhp = p3(rh.x, rh.y, rh.z, yaw);
+      const armCol = hasOut ? oc : "#1e293b";
 
-      ctx.strokeStyle = "#090a0f";
-      ctx.lineWidth = 11 * lhp.sc;
-      ctx.beginPath();
-      ctx.moveTo(shL.x, shL.y + 3);
-      ctx.lineTo(lhp.x, lhp.y);
-      ctx.stroke();
+      [
+        { s: shL, h: lhp },
+        { s: shR, h: rhp }
+      ].forEach((arm) => {
+        ctx.strokeStyle = "#090a0f";
+        ctx.lineWidth = (isArmor ? 13 : 11) * arm.h.sc;
+        ctx.beginPath();
+        ctx.moveTo(arm.s.x, arm.s.y + 3);
+        ctx.lineTo(arm.h.x, arm.h.y);
+        ctx.stroke();
 
-      ctx.strokeStyle = hasOut ? oc : "#334155";
-      ctx.lineWidth = 8.5 * lhp.sc;
-      ctx.beginPath();
-      ctx.moveTo(shL.x, shL.y + 3);
-      ctx.lineTo(lhp.x, lhp.y);
-      ctx.stroke();
+        ctx.strokeStyle = armCol;
+        ctx.lineWidth = (isArmor ? 10 : 8.5) * arm.h.sc;
+        ctx.beginPath();
+        ctx.moveTo(arm.s.x, arm.s.y + 3);
+        ctx.lineTo(arm.h.x, arm.h.y);
+        ctx.stroke();
 
-      ctx.strokeStyle = "#090a0f";
-      ctx.lineWidth = 11 * rhp.sc;
-      ctx.beginPath();
-      ctx.moveTo(shR.x, shR.y + 3);
-      ctx.lineTo(rhp.x, rhp.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = hasOut ? oc : "#334155";
-      ctx.lineWidth = 8.5 * rhp.sc;
-      ctx.beginPath();
-      ctx.moveTo(shR.x, shR.y + 3);
-      ctx.lineTo(rhp.x, rhp.y);
-      ctx.stroke();
+        if (isArmor) {
+          ctx.fillStyle = shade(oc, 0.55);
+          ctx.strokeStyle = isUltra ? "#ffffff" : gc;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(arm.h.x, arm.h.y, 7 * arm.h.sc, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      });
 
       const wpn = slotItem("weapon");
       if (wpn === "wpn_katana") {
@@ -3119,6 +1885,24 @@
         ctx.lineTo(-4 * rhp.sc, -88 * rhp.sc);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (wpn === "wpn_scythe") {
+        ctx.save();
+        ctx.translate(rhp.x, rhp.y);
+        ctx.rotate(-0.35 + sy * 0.35);
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = gc;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 3 * rhp.sc;
+        ctx.beginPath();
+        ctx.moveTo(0, 26 * rhp.sc);
+        ctx.lineTo(0, -82 * rhp.sc);
+        ctx.stroke();
+        ctx.strokeStyle = gc;
+        ctx.lineWidth = 4 * rhp.sc;
+        ctx.beginPath();
+        ctx.arc(-18 * rhp.sc, -74 * rhp.sc, 24 * rhp.sc, -0.6, 1.3);
         ctx.stroke();
         ctx.restore();
       }
@@ -3323,6 +2107,25 @@
         ctx.fillStyle = ac;
         ctx.fillRect(hp.x - 18.5 * hp.sc, hp.y - 4 * hp.sc, 4 * hp.sc, 9 * hp.sc);
         ctx.fillRect(hp.x + 14.5 * hp.sc, hp.y - 4 * hp.sc, 4 * hp.sc, 9 * hp.sc);
+      } else if (hg === "head_crown") {
+        const cr = p3(0, -61, 4, yaw);
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#ffffff";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cr.x - 11 * cr.sc, cr.y + 4 * cr.sc);
+        ctx.lineTo(cr.x - 8 * cr.sc, cr.y - 6 * cr.sc);
+        ctx.lineTo(cr.x - 3 * cr.sc, cr.y);
+        ctx.lineTo(cr.x, cr.y - 9 * cr.sc);
+        ctx.lineTo(cr.x + 3 * cr.sc, cr.y);
+        ctx.lineTo(cr.x + 8 * cr.sc, cr.y - 6 * cr.sc);
+        ctx.lineTo(cr.x + 11 * cr.sc, cr.y + 4 * cr.sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
       }
 
       ctx.restore();
@@ -3346,7 +2149,8 @@
       pushUndo();
       state.activeRigIndex = i;
       previewGear = {};
-      document.getElementById("previewBanner").style.display = "none";
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
       persistState();
       renderAvatarStudio();
     }
@@ -3360,28 +2164,30 @@
 
     function clearPreview() {
       previewGear = {};
-      document.getElementById("previewBanner").style.display = "none";
+      const prevBan = document.getElementById("previewBanner");
+      if (prevBan) prevBan.style.display = "none";
       renderAvatarStudio();
     }
 
     function setGearFilter(c, btn) {
       activeFilter = c;
       document.querySelectorAll("#gearCategoryTabs .btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
+      if (btn) btn.classList.add("active");
       renderAvatarStudio();
     }
 
     function forgeLimitlessItem(ev) {
       if (!state.architectAscended) return;
-      const s = document.getElementById("customForgedSlot").value;
-      const n = document.getElementById("customForgedName").value.trim();
+      const s = document.getElementById("customForgedSlot")?.value || "outfit";
+      const n = document.getElementById("customForgedName")?.value.trim() || "";
       if (!n) return;
       pushUndo();
       const id = "custom_" + s + "_" + Date.now();
       state.customForgedItems.unshift({ id, name: n, slot: s, cat: s, cost: 0, minRank: 1, prestige: true });
       state.unlockedGear.push(id);
       getRig().equipped[s] = id;
-      document.getElementById("customForgedName").value = "";
+      const nInp = document.getElementById("customForgedName");
+      if (nInp) nInp.value = "";
       persistState();
       renderAvatarStudio();
       spawnFloatingText("FORGED", ev?.clientX, ev?.clientY);
@@ -3391,11 +2197,24 @@
       const rig = getRig();
       const rk = getRank().rank;
       [0, 1, 2].forEach((i) => {
-        document.getElementById(`rigBtn${i}`)?.classList.toggle("active", (state.activeRigIndex || 0) === i);
+        document.getElementById(`rigBtn${i}`)?.classList.toggle("active", (Number(state.activeRigIndex) || 0) === i);
       });
-      document.getElementById("studioFrameSelect").value = rig.frameType || "frame2";
-      document.getElementById("studioHairSelect").value = rig.hairStyle || "pixie";
-      document.getElementById("architectLimitlessBox").style.display = state.architectAscended ? "block" : "none";
+      const frameSel = document.getElementById("studioFrameSelect");
+      if (frameSel) frameSel.value = rig.frameType || "frame2";
+      const hairSel = document.getElementById("studioHairSelect");
+      if (hairSel) hairSel.value = rig.hairStyle || "pixie";
+      const limBox = document.getElementById("architectLimitlessBox");
+      if (limBox) limBox.style.display = state.architectAscended ? "block" : "none";
+
+      const tabsRow = document.getElementById("gearCategoryTabs");
+      if (tabsRow && !tabsRow.querySelector('[data-ur-tab="1"]')) {
+        const urBtn = document.createElement("button");
+        urBtn.className = "btn btn-sm";
+        urBtn.setAttribute("data-ur-tab", "1");
+        urBtn.textContent = "Ultra Rare";
+        urBtn.onclick = function () { setGearFilter("ultra_rare", this); };
+        tabsRow.appendChild(urBtn);
+      }
 
       const fillSw = (id, pal, cur, prop) => {
         const b = document.getElementById(id);
@@ -3420,33 +2239,36 @@
       fillSw("glowSwatchRow", ACC_COLORS, rig.glowColor, "glowColor");
 
       const pr = document.getElementById("poseButtonsRow");
-      pr.innerHTML = "";
-      POSES.forEach((p) => {
-        const unl = state.architectAscended || state.unlockedPoses.includes(p.id);
-        const btn = document.createElement("button");
-        btn.className = `btn btn-sm ${rig.pose === p.id ? "active" : ""}`;
-        btn.textContent = unl ? p.label : `🔒 ${p.label} (${p.cost})`;
-        btn.onclick = (ev) => {
-          if (unl) {
-            pushUndo();
-            rig.pose = p.id;
-            persistState();
-            renderAvatarStudio();
-          } else if (state.engrams >= p.cost) {
-            pushUndo();
-            state.engrams -= p.cost;
-            state.unlockedPoses.push(p.id);
-            rig.pose = p.id;
-            awardProgress(20, 0, ev, 30);
-            renderAvatarStudio();
-          } else {
-            alert("Need more Engrams.");
-          }
-        };
-        pr.appendChild(btn);
-      });
+      if (pr) {
+        pr.innerHTML = "";
+        POSES.forEach((p) => {
+          const unl = state.architectAscended || state.unlockedPoses.includes(p.id);
+          const btn = document.createElement("button");
+          btn.className = `btn btn-sm ${rig.pose === p.id ? "active" : ""}`;
+          btn.textContent = unl ? p.label : `🔒 ${p.label} (${p.cost})`;
+          btn.onclick = (ev) => {
+            if (unl) {
+              pushUndo();
+              rig.pose = p.id;
+              persistState();
+              renderAvatarStudio();
+            } else if (state.engrams >= p.cost) {
+              pushUndo();
+              state.engrams -= p.cost;
+              state.unlockedPoses.push(p.id);
+              rig.pose = p.id;
+              awardProgress(20, 0, ev, 30);
+              renderAvatarStudio();
+            } else {
+              alert("Need more Engrams.");
+            }
+          };
+          pr.appendChild(btn);
+        });
+      }
 
       const gr = document.getElementById("earnablesGrid");
+      if (!gr) return;
       gr.innerHTML = "";
       allItems()
         .filter((it) => activeFilter === "all" || it.cat === activeFilter)
@@ -3454,15 +2276,15 @@
           const reqR = it.minRank || 1;
           const okR = state.architectAscended || rk >= reqR;
           const unl = state.architectAscended || state.unlockedGear.includes(it.id);
-          const eqp = rig.equipped[it.slot] === it.id;
+          const eqp = rig.equipped?.[it.slot] === it.id;
           const c = document.createElement("div");
           c.className = `gear-card ${eqp ? "eqp" : ""} ${previewGear[it.slot] === it.id ? "prev" : ""}`;
           c.innerHTML = `
             <div>
               <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap">
                 <span class="sub">${it.slot}</span>
-                <span class="rank-tag">RK ${reqR}+</span>
-                ${it.prestige ? `<span class="prestige-tag">PRESTIGE</span>` : ""}
+                ${it.ultraRare ? `<span class="prestige-tag" style="border-color:#facc15;color:#fef08a">ULTRA RARE</span>` : `<span class="rank-tag">RK ${reqR}+</span>`}
+                ${it.prestige && !it.ultraRare ? `<span class="prestige-tag">PRESTIGE</span>` : ""}
               </div>
               <div style="font-size:0.74rem;font-weight:600;margin-top:2px">${esc(it.name)}</div>
             </div>
@@ -3475,8 +2297,10 @@
           if (c.querySelector("[data-p]")) {
             c.querySelector("[data-p]").onclick = () => {
               previewGear[it.slot] = it.id;
-              document.getElementById("previewItemLabel").textContent = it.name;
-              document.getElementById("previewBanner").style.display = "block";
+              const lbl = document.getElementById("previewItemLabel");
+              const ban = document.getElementById("previewBanner");
+              if (lbl) lbl.textContent = it.name;
+              if (ban) ban.style.display = "block";
               renderAvatarStudio();
             };
           }
@@ -3489,7 +2313,8 @@
             } else if (unl) {
               pushUndo();
               delete previewGear[it.slot];
-              document.getElementById("previewBanner").style.display = "none";
+              const ban = document.getElementById("previewBanner");
+              if (ban) ban.style.display = "none";
               rig.equipped[it.slot] = it.id;
               persistState();
               renderAvatarStudio();
@@ -3500,7 +2325,8 @@
               state.engrams -= it.cost;
               state.unlockedGear.push(it.id);
               delete previewGear[it.slot];
-              document.getElementById("previewBanner").style.display = "none";
+              const ban = document.getElementById("previewBanner");
+              if (ban) ban.style.display = "none";
               rig.equipped[it.slot] = it.id;
               awardProgress(25, 0, ev, 35);
               renderAvatarStudio();
@@ -3547,6 +2373,7 @@
       const tr = JAZZ_TRACKS[activeJazzKey] || JAZZ_TRACKS.midnight_velvet;
       const ms = Math.round((60 / tr.bpm / 2) * 1000);
       jazzStep = 0;
+      clearInterval(jazzTimer);
       jazzTimer = setInterval(() => {
         if (!jazzPlaying || !audioCtx) return;
         const st = jazzStep % 16;
@@ -3596,20 +2423,21 @@
         jazzPlaying = true;
         masterGain.gain.setTargetAtTime(jazzVol, audioCtx.currentTime, 0.12);
         startJazz();
-        b.textContent = "Pause";
-        eq.classList.add("playing");
+        if (b) b.textContent = "Pause";
+        if (eq) eq.classList.add("playing");
       } else {
         jazzPlaying = false;
         clearInterval(jazzTimer);
-        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.1);
-        b.textContent = "Play Jazz";
-        eq.classList.remove("playing");
+        if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.1);
+        if (b) b.textContent = "Play Jazz";
+        if (eq) eq.classList.remove("playing");
       }
     }
 
     function switchJazzTrack(k) {
       activeJazzKey = k;
-      document.getElementById("jazzChordReadout").textContent = (JAZZ_TRACKS[k] || JAZZ_TRACKS.midnight_velvet).label;
+      const lbl = document.getElementById("jazzChordReadout");
+      if (lbl) lbl.textContent = (JAZZ_TRACKS[k] || JAZZ_TRACKS.midnight_velvet).label;
       if (jazzPlaying) {
         clearInterval(jazzTimer);
         startJazz();
@@ -3623,14 +2451,16 @@
 
     function toggleVinylWarmth() {
       warmOn = !warmOn;
-      document.getElementById("vinylWarmthBtn").textContent = `Warmth: ${warmOn ? "ON" : "OFF"}`;
+      const btn = document.getElementById("vinylWarmthBtn");
+      if (btn) btn.textContent = `Warmth: ${warmOn ? "ON" : "OFF"}`;
     }
 
     function toggleRainAmbience() {
       ensureAudio();
       rainOn = !rainOn;
-      document.getElementById("rainAmbienceBtn").textContent = `Rain: ${rainOn ? "ON" : "OFF"}`;
-      if (rainGain) rainGain.gain.setTargetAtTime(rainOn ? 0.4 : 0.0001, audioCtx.currentTime, 0.1);
+      const btn = document.getElementById("rainAmbienceBtn");
+      if (btn) btn.textContent = `Rain: ${rainOn ? "ON" : "OFF"}`;
+      if (rainGain && audioCtx) rainGain.gain.setTargetAtTime(rainOn ? 0.4 : 0.0001, audioCtx.currentTime, 0.1);
     }
 
     function setAudioSleepTimer(m) {
@@ -3645,7 +2475,7 @@
 
     function connectMusicService() {
       const prov = document.getElementById("musicProviderSelect")?.value || "Spotify";
-      const u = document.getElementById("musicStreamUrl").value.trim();
+      const u = document.getElementById("musicStreamUrl")?.value.trim() || "";
       if (!u) return;
       state.musicProvider = prov;
       state.musicUrl = u;
@@ -3671,7 +2501,6 @@
       box.innerHTML = `<div class="sub" style="margin:4px 0">● ${esc(state.musicProvider || "Stream")} Linked</div><iframe src="${esc(s)}" width="100%" height="84" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" style="border-radius:8px"></iframe>`;
     }
 
-    // Restored Shooting Star & Parallax Constellation Sky
     const sCvs = document.getElementById("starfieldCanvas");
     const sCtx = sCvs ? sCvs.getContext("2d") : null;
 
@@ -3781,7 +2610,8 @@
 
     function toggleWeatherSkySync() {
       state.weatherSkySync = state.weatherSkySync === false ? true : false;
-      document.getElementById("weatherSyncBtn").textContent = `Sky Sync: ${state.weatherSkySync ? "ON" : "OFF"}`;
+      const btn = document.getElementById("weatherSyncBtn");
+      if (btn) btn.textContent = `Sky Sync: ${state.weatherSkySync ? "ON" : "OFF"}`;
       persistState();
     }
 
@@ -3815,16 +2645,23 @@
       ["Write", "Split", "Cards"].forEach((x) => {
         document.getElementById(`noteMode${x}Btn`)?.classList.toggle("active", x.toLowerCase() === m);
       });
-      document.getElementById("notepadEditorSection").style.display = m === "cards" ? "none" : "block";
-      document.getElementById("flashcardsSection").style.display = m === "cards" ? "block" : "none";
-      document.getElementById("notepadSplitWrap").classList.toggle("active", m === "split");
-      document.getElementById("markdownPreviewPane").style.display = m === "split" ? "block" : "none";
+      const edSec = document.getElementById("notepadEditorSection");
+      const fcSec = document.getElementById("flashcardsSection");
+      const spWrap = document.getElementById("notepadSplitWrap");
+      const mdPane = document.getElementById("markdownPreviewPane");
+      if (edSec) edSec.style.display = m === "cards" ? "none" : "block";
+      if (fcSec) fcSec.style.display = m === "cards" ? "block" : "none";
+      if (spWrap) spWrap.classList.toggle("active", m === "split");
+      if (mdPane) mdPane.style.display = m === "split" ? "block" : "none";
       if (m === "split") renderMd();
       if (m === "cards") renderCard();
     }
 
     function renderMd() {
-      document.getElementById("markdownPreviewPane").innerHTML = esc(document.getElementById("notepadEditor").value)
+      const pane = document.getElementById("markdownPreviewPane");
+      const ed = document.getElementById("notepadEditor");
+      if (!pane || !ed) return;
+      pane.innerHTML = esc(ed.value)
         .replace(/^# (.*)$/gm, "<h1>$1</h1>")
         .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
         .replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -3869,9 +2706,11 @@
 
     function saveActiveNoteContent() {
       const n = activeNote();
-      if (!n) return;
-      n.content = document.getElementById("notepadEditor").value;
-      document.getElementById("noteStats").textContent = `${n.content.trim() ? n.content.trim().split(/\s+/).length : 0} words · Auto-saved`;
+      const ed = document.getElementById("notepadEditor");
+      if (!n || !ed) return;
+      n.content = ed.value;
+      const stats = document.getElementById("noteStats");
+      if (stats) stats.textContent = `${n.content.trim() ? n.content.trim().split(/\s+/).length : 0} words · Auto-saved`;
       if (noteMode === "split") renderMd();
       persistState();
     }
@@ -3890,6 +2729,7 @@
 
     function wrapNoteText(a, b) {
       const el = document.getElementById("notepadEditor");
+      if (!el) return;
       pushUndo();
       const s = el.selectionStart;
       const e = el.selectionEnd;
@@ -3930,6 +2770,7 @@
 
     function toggleTask(i, ev) {
       const t = activeNote().tasks[i];
+      if (!t) return;
       t.done = !t.done;
       if (t.done) awardProgress(15, 10, ev, 20);
       persistState();
@@ -3944,16 +2785,20 @@
     }
 
     function renderCard() {
+      const bodyEl = document.getElementById("flashcardBodyText");
+      if (!bodyEl) return;
       const cs = state.flashcards || [];
       if (!cs.length) {
-        document.getElementById("flashcardBodyText").textContent = "No cards yet.";
+        bodyEl.textContent = "No cards yet.";
         return;
       }
       cardIdx = ((cardIdx % cs.length) + cs.length) % cs.length;
       const c = cs[cardIdx];
-      document.getElementById("flashcardCounter").textContent = `CARD ${cardIdx + 1} OF ${cs.length}`;
-      document.getElementById("flashcardSideTag").textContent = cardFlip ? "DEFINITION" : "TERM";
-      document.getElementById("flashcardBodyText").textContent = cardFlip ? c.def : c.term;
+      const cntEl = document.getElementById("flashcardCounter");
+      const sideEl = document.getElementById("flashcardSideTag");
+      if (cntEl) cntEl.textContent = `CARD ${cardIdx + 1} OF ${cs.length}`;
+      if (sideEl) sideEl.textContent = cardFlip ? "DEFINITION" : "TERM";
+      bodyEl.textContent = cardFlip ? c.def : c.term;
     }
 
     function flipFlashcard() {
@@ -4087,19 +2932,21 @@
     }
 
     function addCalendarEvent(ev) {
-      const t = document.getElementById("calEventTitle").value.trim();
-      const tm = document.getElementById("calEventTime").value;
+      const tInp = document.getElementById("calEventTitle");
+      const t = tInp?.value.trim() || "";
+      const tm = document.getElementById("calEventTime")?.value || "";
       if (!t) return;
       pushUndo();
       state.calendarEvents[calSel] = state.calendarEvents[calSel] || [];
       state.calendarEvents[calSel].push({ id: "ev_" + Date.now(), title: t, time: tm, done: false });
-      document.getElementById("calEventTitle").value = "";
+      if (tInp) tInp.value = "";
       awardProgress(15, 10, ev, 25);
       renderCalendar();
     }
 
     function togEv(i, ev) {
-      const e = state.calendarEvents[calSel][i];
+      const e = state.calendarEvents[calSel]?.[i];
+      if (!e) return;
       e.done = !e.done;
       if (e.done) awardProgress(15, 10, ev, 25);
       persistState();
@@ -4108,7 +2955,7 @@
 
     function delEv(i) {
       pushUndo();
-      state.calendarEvents[calSel].splice(i, 1);
+      state.calendarEvents[calSel]?.splice(i, 1);
       persistState();
       renderCalendar();
     }
@@ -4121,10 +2968,13 @@
 
     async function publishFeedPost(ev) {
       const inp = document.getElementById("feedPostText");
-      const txt = inp.value.trim();
+      const txt = inp?.value.trim() || "";
       if (!txt) return;
       inp.value = "";
-      const posts = JSON.parse(localStorage.getItem(FEED_KEY) || "[]");
+      let posts = [];
+      try {
+        posts = JSON.parse(localStorage.getItem(FEED_KEY) || "[]");
+      } catch {}
       posts.unshift({
         id: "p_" + Date.now(),
         author: state.username,
@@ -4141,7 +2991,8 @@
     }
 
     async function shareProfileCardToFeed(ev) {
-      document.getElementById("feedPostText").value = `Frame: ${state.activeFrame} · Pose: ${getRig().pose.toUpperCase()}`;
+      const inp = document.getElementById("feedPostText");
+      if (inp) inp.value = `Frame: ${state.activeFrame} · Pose: ${getRig().pose.toUpperCase()}`;
       await publishFeedPost(ev);
     }
 
@@ -4161,7 +3012,7 @@
     async function likePost(i, ev) {
       const p = await getFeed();
       if (!p[i]) return;
-      p[i].likes = (p[i].likes || 0) + 1;
+      p[i].likes = (Number(p[i].likes) || 0) + 1;
       localStorage.setItem(FEED_KEY, JSON.stringify(p));
       renderFeed(p);
       awardProgress(5, 5, ev, 10);
@@ -4191,7 +3042,7 @@
 
     async function sendChatMessage(ev) {
       const i = document.getElementById("chatInput");
-      const t = i?.value.trim();
+      const t = i?.value.trim() || "";
       if (!t) return;
       i.value = "";
       const ms = await getChat();
@@ -4206,31 +3057,38 @@
 
     function calcAppend(k) {
       calcBuf += k;
-      document.getElementById("calcVal").textContent = calcBuf || "0";
+      const el = document.getElementById("calcVal");
+      if (el) el.textContent = calcBuf || "0";
     }
 
     function calcBackspace() {
       calcBuf = calcBuf.slice(0, -1);
-      document.getElementById("calcVal").textContent = calcBuf || "0";
+      const el = document.getElementById("calcVal");
+      if (el) el.textContent = calcBuf || "0";
     }
 
     function calcAction(a) {
       if (a === "C") {
         calcBuf = "";
-        document.getElementById("calcVal").textContent = "0";
-        document.getElementById("calcExpr").textContent = "READY";
+        const vEl = document.getElementById("calcVal");
+        const eEl = document.getElementById("calcExpr");
+        if (vEl) vEl.textContent = "0";
+        if (eEl) eEl.textContent = "READY";
       }
     }
 
     function calcEvaluate() {
+      const vEl = document.getElementById("calcVal");
+      const eEl = document.getElementById("calcExpr");
+      if (!vEl || !eEl) return;
       try {
         if (!calcBuf) return;
         const r = Function(`"use strict";return(${calcBuf})`)();
-        document.getElementById("calcExpr").textContent = calcBuf;
-        document.getElementById("calcVal").textContent = String(r);
+        eEl.textContent = calcBuf;
+        vEl.textContent = String(r);
         calcBuf = String(r);
       } catch {
-        document.getElementById("calcVal").textContent = "ERR";
+        vEl.textContent = "ERR";
         calcBuf = "";
       }
     }
@@ -4242,9 +3100,11 @@
       }
       focTot = m * 60;
       focSec = focTot;
-      document.getElementById("focusStartBtn").textContent = "Start";
+      const btn = document.getElementById("focusStartBtn");
+      if (btn) btn.textContent = "Start";
       const br = m === 5;
-      document.getElementById("breakQuizCard").style.display = br ? "block" : "none";
+      const card = document.getElementById("breakQuizCard");
+      if (card) card.style.display = br ? "block" : "none";
       if (br) {
         bqRev = false;
         renderBq();
@@ -4255,6 +3115,7 @@
     function renderBq() {
       const cs = state.flashcards || [];
       const el = document.getElementById("breakQuizPrompt");
+      if (!el) return;
       if (!cs.length) {
         el.textContent = "No cards.";
         return;
@@ -4284,17 +3145,17 @@
       if (focInt) {
         clearInterval(focInt);
         focInt = null;
-        b.textContent = "Resume";
+        if (b) b.textContent = "Resume";
         return;
       }
-      b.textContent = "Pause";
+      if (b) b.textContent = "Pause";
       focInt = setInterval(() => {
         focSec--;
         renderFoc();
         if (focSec <= 0) {
           clearInterval(focInt);
           focInt = null;
-          b.textContent = "Start";
+          if (b) b.textContent = "Start";
           awardProgress(45, 40, { clientX: window.innerWidth - 150, clientY: 200 }, 80);
           focSec = focTot;
           renderFoc();
@@ -4308,7 +3169,8 @@
         focInt = null;
       }
       focSec = focTot;
-      document.getElementById("focusStartBtn").textContent = "Start";
+      const b = document.getElementById("focusStartBtn");
+      if (b) b.textContent = "Start";
       renderFoc();
     }
 
@@ -4344,7 +3206,8 @@
       if (!dodRun || !aCvs || !aCtx) return;
       aCtx.clearRect(0, 0, aCvs.width, aCvs.height);
       dodSc++;
-      document.getElementById("dodgeScore").textContent = dodSc;
+      const scEl = document.getElementById("dodgeScore");
+      if (scEl) scEl.textContent = dodSc;
       if (Math.random() < 0.08) haz.push({ x: Math.random() * aCvs.width, y: -10, r: 8, vy: 3.5 });
       aCtx.fillStyle = "#ffffff";
       aCtx.beginPath();
@@ -4401,16 +3264,23 @@
           h += `<span class="t-rem">${c}</span>`;
         }
       }
-      document.getElementById("typeStreamDisplay").innerHTML = h;
-      document.getElementById("typingProgressFill").style.width = `${Math.min(100, Math.round((ok / Math.max(1, tLine.length)) * 100))}%`;
-      document.getElementById("typeAccVal").textContent = `${v.length ? Math.round((ok / v.length) * 100) : 100}%`;
-      document.getElementById("typeComboVal").textContent = `${typeCombo}x`;
-      document.getElementById("typeBestVal").textContent = state.bestTypingWpm || 0;
+      const disp = document.getElementById("typeStreamDisplay");
+      const fill = document.getElementById("typingProgressFill");
+      const acc = document.getElementById("typeAccVal");
+      const cmb = document.getElementById("typeComboVal");
+      const bst = document.getElementById("typeBestVal");
+      if (disp) disp.innerHTML = h;
+      if (fill) fill.style.width = `${Math.min(100, Math.round((ok / Math.max(1, tLine.length)) * 100))}%`;
+      if (acc) acc.textContent = `${v.length ? Math.round((ok / v.length) * 100) : 100}%`;
+      if (cmb) cmb.textContent = `${typeCombo}x`;
+      if (bst) bst.textContent = state.bestTypingWpm || 0;
       updateGhost();
     }
 
     function checkTypingProgress(ev) {
-      const v = document.getElementById("typeSprintInput").value;
+      const inp = document.getElementById("typeSprintInput");
+      if (!inp) return;
+      const v = inp.value;
       if (!tStart && v.length) tStart = Date.now();
       if (v.length > tPrev) {
         if (v[v.length - 1] === tLine[v.length - 1]) {
@@ -4422,13 +3292,15 @@
       }
       tPrev = v.length;
       if (tStart && v.length) {
-        document.getElementById("typeWpmVal").textContent = Math.round((v.length / 5) / Math.max(0.02, (Date.now() - tStart) / 60000));
+        const wpmEl = document.getElementById("typeWpmVal");
+        if (wpmEl) wpmEl.textContent = Math.round((v.length / 5) / Math.max(0.02, (Date.now() - tStart) / 60000));
       }
       renderType();
       if (v === tLine) {
         const wpm = Math.round((tLine.length / 5) / Math.max(0.04, (Date.now() - tStart) / 60000));
-        state.bestTypingWpm = Math.max(state.bestTypingWpm || 0, wpm);
-        document.getElementById("typeMetrics").textContent = `Cleared! ${wpm} WPM · Max ${tMax}x`;
+        state.bestTypingWpm = Math.max(Number(state.bestTypingWpm) || 0, wpm);
+        const met = document.getElementById("typeMetrics");
+        if (met) met.textContent = `Cleared! ${wpm} WPM · Max ${tMax}x`;
         awardProgress(25, 20, ev, 35);
         nextTypingPrompt();
       }
@@ -4456,7 +3328,8 @@
       mAcc = false;
       mIdx = 0;
       mSeq.push(Math.floor(Math.random() * 6));
-      document.getElementById("memoryStatusText").textContent = `Round ${mSeq.length}`;
+      const stEl = document.getElementById("memoryStatusText");
+      if (stEl) stEl.textContent = `Round ${mSeq.length}`;
       mSeq.forEach((p, i) => {
         setTimeout(() => {
           const el = document.querySelector(`.mem-pad[data-pad="${p}"]`);
@@ -4473,7 +3346,8 @@
       if (!mAcc) return;
       if (id !== mSeq[mIdx]) {
         mAcc = false;
-        document.getElementById("memoryStatusText").textContent = "Missed.";
+        const stEl = document.getElementById("memoryStatusText");
+        if (stEl) stEl.textContent = "Missed.";
         return;
       }
       mIdx++;
@@ -4515,12 +3389,14 @@
       if (ball.x >= 656 && ball.y >= ay && ball.y <= ay + 50) ball.vx = -Math.abs(ball.vx) * 1.05;
       if (ball.x < 0) {
         as++;
-        document.getElementById("pongAiScore").textContent = as;
+        const aiEl = document.getElementById("pongAiScore");
+        if (aiEl) aiEl.textContent = as;
         ball = { x: 340, y: 105, vx: 4, vy: 2 };
       }
       if (ball.x > 680) {
         ps++;
-        document.getElementById("pongPlayerScore").textContent = ps;
+        const plEl = document.getElementById("pongPlayerScore");
+        if (plEl) plEl.textContent = ps;
         ball = { x: 340, y: 105, vx: -4, vy: 2 };
       }
       pCtx.fillStyle = "#ffffff";
@@ -4543,51 +3419,69 @@
       const self = u === "self" || normHandle(u) === normHandle(state.username);
       inspectedUser = self ? null : u;
       const st = self ? state : { ...freshState(u), ...(FIREBASE_DB_URL ? await cloudGet(`users/${normHandle(u)}`) : {}) };
-      const lvl = state.architectAscended && self ? 100 : Math.floor((st.xp || 0) / 120) + 1;
+      const lvl = state.architectAscended && self ? 100 : Math.floor((Number(st.xp) || 0) / 120) + 1;
       const rk = st.architectAscended ? RANKS[9] : RANKS[Math.min(9, Math.floor(lvl / 10))];
       const high = isHighTierOperator(st);
 
-      document.getElementById("modalUserName").textContent = st.username;
+      const nameEl = document.getElementById("modalUserName");
+      if (nameEl) nameEl.textContent = st.username;
       const mBadge = document.getElementById("modalArchitectBadge");
-      mBadge.style.display = st.architectAscended ? "inline-flex" : "none";
-      mBadge.style.background = "linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #f5d0fe 100%)";
-      mBadge.style.color = "#050508";
-      mBadge.style.boxShadow = "0 0 16px rgba(255, 255, 255, 0.85), 0 0 26px rgba(56, 189, 248, 0.55)";
+      if (mBadge) {
+        mBadge.style.display = st.architectAscended ? "inline-flex" : "none";
+        mBadge.style.background = "linear-gradient(135deg, #ffffff 0%, #bae6fd 50%, #f5d0fe 100%)";
+        mBadge.style.color = "#050508";
+        mBadge.style.boxShadow = "0 0 16px rgba(255, 255, 255, 0.85), 0 0 26px rgba(56, 189, 248, 0.55)";
+      }
 
       const rankEl = document.getElementById("modalRankTitle");
-      rankEl.textContent = `LVL ${lvl} · RANK ${rk.rank} // ${rk.title.toUpperCase()}`;
-      rankEl.style.color = high ? "#ffffff" : "var(--mut)";
-      rankEl.style.textShadow = high ? "0 0 12px rgba(56, 189, 248, 0.8), 0 0 20px rgba(192, 132, 252, 0.5)" : "none";
+      if (rankEl) {
+        rankEl.textContent = `LVL ${lvl} · RANK ${rk.rank} // ${rk.title.toUpperCase()}`;
+        rankEl.style.color = high ? "#ffffff" : "var(--mut)";
+        rankEl.style.textShadow = high ? "0 0 12px rgba(56, 189, 248, 0.8), 0 0 20px rgba(192, 132, 252, 0.5)" : "none";
+      }
 
       const avaCvs = document.getElementById("modalAvatarCanvas");
-      avaCvs.style.boxShadow = high
-        ? "0 0 24px rgba(56, 189, 248, 0.45), 0 0 14px rgba(192, 132, 252, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.12)"
-        : "none";
-      avaCvs.style.border = high ? "1.5px solid rgba(255, 255, 255, 0.65)" : "1px solid rgba(255, 255, 255, 0.14)";
+      if (avaCvs) {
+        avaCvs.style.boxShadow = high
+          ? "0 0 24px rgba(56, 189, 248, 0.45), 0 0 14px rgba(192, 132, 252, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.12)"
+          : "none";
+        avaCvs.style.border = high ? "1.5px solid rgba(255, 255, 255, 0.65)" : "1px solid rgba(255, 255, 255, 0.14)";
+      }
 
-      document.getElementById("modalLevelXpVal").textContent = `LVL ${lvl} (${st.xp || 0} XP)`;
-      document.getElementById("selfHandleRenameBox").style.display = self ? "flex" : "none";
+      const lvlXpEl = document.getElementById("modalLevelXpVal");
+      if (lvlXpEl) lvlXpEl.textContent = `LVL ${lvl} (${st.xp || 0} XP)`;
+      const renameBox = document.getElementById("selfHandleRenameBox");
+      if (renameBox) renameBox.style.display = self ? "flex" : "none";
 
       const sel = document.getElementById("rankFrameSelector");
-      sel.innerHTML = "";
-      sel.disabled = !self;
-      RANKS.forEach((r) => {
-        const o = document.createElement("option");
-        o.value = r.frame;
-        o.disabled = !st.architectAscended && rk.rank < r.rank;
-        o.selected = st.activeFrame === r.frame;
-        o.textContent = `Rank ${r.rank}: ${r.frame}`;
-        sel.appendChild(o);
-      });
+      if (sel) {
+        sel.innerHTML = "";
+        sel.disabled = !self;
+        RANKS.forEach((r) => {
+          const o = document.createElement("option");
+          o.value = r.frame;
+          o.disabled = !st.architectAscended && rk.rank < r.rank;
+          o.selected = st.activeFrame === r.frame;
+          o.textContent = `Rank ${r.rank}: ${r.frame}`;
+          sel.appendChild(o);
+        });
+      }
 
-      const eq = st.rigs?.[st.activeRigIndex || 0]?.equipped || {};
-      document.getElementById("modalEquippedGearRow").innerHTML = Object.entries(eq)
-        .map(([k, v]) => `<span class="gear-pill">${k}: ${esc(allItems().find((x) => x.id === v)?.name || v || "None")}</span>`)
-        .join("");
-      document.getElementById("modalBioInput").disabled = !self;
-      document.getElementById("modalBioInput").value = st.bio || "";
-      document.getElementById("architectVerifyBox").style.display = self && !state.architectAscended ? "flex" : "none";
-      document.getElementById("profileModalBackdrop").classList.add("open");
+      const eq = st.rigs?.[Number(st.activeRigIndex) || 0]?.equipped || {};
+      const gearRow = document.getElementById("modalEquippedGearRow");
+      if (gearRow) {
+        gearRow.innerHTML = Object.entries(eq)
+          .map(([k, v]) => `<span class="gear-pill">${k}: ${esc(allItems().find((x) => x.id === v)?.name || v || "None")}</span>`)
+          .join("");
+      }
+      const bioInp = document.getElementById("modalBioInput");
+      if (bioInp) {
+        bioInp.disabled = !self;
+        bioInp.value = st.bio || "";
+      }
+      const archBox = document.getElementById("architectVerifyBox");
+      if (archBox) archBox.style.display = self && !state.architectAscended ? "flex" : "none";
+      document.getElementById("profileModalBackdrop")?.classList.add("open");
     }
 
     function closeProfileModal() {
@@ -4634,8 +3528,10 @@
     }
 
     function switchSocialSub(s) {
-      document.getElementById("socialSubChat").style.display = s === "chat" ? "block" : "none";
-      document.getElementById("socialSubFriends").style.display = s === "friends" ? "flex" : "none";
+      const subChat = document.getElementById("socialSubChat");
+      const subFr = document.getElementById("socialSubFriends");
+      if (subChat) subChat.style.display = s === "chat" ? "block" : "none";
+      if (subFr) subFr.style.display = s === "friends" ? "flex" : "none";
       document.getElementById("socialTabChat")?.classList.toggle("active", s === "chat");
       document.getElementById("socialTabFriends")?.classList.toggle("active", s === "friends");
       if (s === "chat") {
@@ -4687,15 +3583,17 @@
     }
 
     function importWorkspaceJSON(ev) {
-      const f = ev.target.files[0];
+      const f = ev.target.files?.[0];
       if (!f) return;
       const r = new FileReader();
       r.onload = () => {
-        pushUndo();
-        state = { ...freshState(state.username), ...JSON.parse(r.result) };
-        if (state.architectAscended) grantArchitectArmory(state);
-        persistState();
-        refreshAllUI();
+        try {
+          pushUndo();
+          state = { ...freshState(state.username), ...JSON.parse(r.result) };
+          if (state.architectAscended) grantArchitectArmory(state);
+          persistState();
+          refreshAllUI();
+        } catch {}
       };
       r.readAsText(f);
     }
@@ -4709,7 +3607,7 @@
         e.preventDefault();
         persistState(true);
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName || "")) {
         e.preventDefault();
         undoLastAction();
       }
@@ -4723,12 +3621,18 @@
     function updateHeader() {
       const l = getLevel();
       const r = getRank();
-      document.getElementById("headerUserTag").textContent = (state.username || "USER").toUpperCase();
-      document.getElementById("headerRankLabel").textContent = `LVL ${l.level} · RANK ${r.rank}`;
-      document.getElementById("headerArchitectBadge").style.display = state.architectAscended ? "inline-flex" : "none";
-      document.getElementById("headerFameLabel").textContent = state.architectAscended ? "MAX" : state.fame;
-      document.getElementById("headerEngLabel").textContent = state.architectAscended ? "∞" : state.engrams;
-      document.getElementById("headerXpFill").style.width = `${l.pct}%`;
+      const uTag = document.getElementById("headerUserTag");
+      const rLbl = document.getElementById("headerRankLabel");
+      const aBadge = document.getElementById("headerArchitectBadge");
+      const fLbl = document.getElementById("headerFameLabel");
+      const eLbl = document.getElementById("headerEngLabel");
+      const xpFill = document.getElementById("headerXpFill");
+      if (uTag) uTag.textContent = (state.username || "USER").toUpperCase();
+      if (rLbl) rLbl.textContent = `LVL ${l.level} · RANK ${r.rank}`;
+      if (aBadge) aBadge.style.display = state.architectAscended ? "inline-flex" : "none";
+      if (fLbl) fLbl.textContent = state.architectAscended ? "MAX" : state.fame;
+      if (eLbl) eLbl.textContent = state.architectAscended ? "∞" : state.engrams;
+      if (xpFill) xpFill.style.width = `${l.pct}%`;
       applyPrestigeStyling(state);
     }
 
@@ -4781,9 +3685,6 @@
     setInterval(updateClocks, 1000);
     setInterval(() => runLiveSyncPoll(false), 3000);
     updateClocks();
-    resumeSession();
     refreshAllUI();
-    runLiveSyncPoll(true);
+    resumeSession();
   </script>
-</body>
-</html>
