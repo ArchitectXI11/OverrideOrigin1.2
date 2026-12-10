@@ -1578,6 +1578,115 @@
       { id: "holo_wings", name: "Wing Wireframe", slot: "hologlow", cat: "hologlow", cost: 380, minRank: 6 }
     ];
 
+    const JAZZ_TRACKS = {
+      midnight_velvet: { bpm: 72, label: "Dm9 · 72 BPM", chords: [[293.66, 349.23, 440, 523.25], [392, 493.88, 587.33, 698.46], [261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392]], bass: [146.83, 0, 174.61, 0, 196, 0, 164.81, 0, 130.81, 0, 164.81, 0, 110, 0, 146.83, 0] },
+      blue_note_rain: { bpm: 68, label: "Fm9 · 68 BPM", chords: [[349.23, 415.3, 523.25, 622.25], [233.08, 277.18, 349.23, 415.3], [311.13, 392, 466.16, 587.33], [207.65, 261.63, 311.13, 392]], bass: [174.61, 0, 207.65, 0, 116.54, 0, 155.56, 0, 155.56, 0, 196, 0, 103.83, 0, 155.56, 0] },
+      harbor_twilight: { bpm: 76, label: "Cmaj9 · 76 BPM", chords: [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [392, 493.88, 587.33, 698.46]], bass: [130.81, 0, 164.81, 0, 110, 0, 146.83, 0, 146.83, 0, 196, 0, 196, 0, 164.81, 0] },
+      espresso_brass: { bpm: 82, label: "Gm9 · 82 BPM", chords: [[196, 233.08, 293.66, 349.23], [261.63, 311.13, 392, 466.16], [349.23, 440, 523.25, 622.25], [233.08, 293.66, 349.23, 440]], bass: [98, 0, 130.81, 0, 130.81, 0, 174.61, 0, 174.61, 0, 146.83, 0, 116.54, 0, 146.83, 0] },
+      orbital_lounge: { bpm: 70, label: "Am9 · 70 BPM", chords: [[220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [329.63, 392, 493.88, 587.33], [174.61, 220, 261.63, 329.63]], bass: [110, 0, 146.83, 0, 146.83, 0, 174.61, 0, 164.81, 0, 220, 0, 87.31, 0, 130.81, 0] },
+      autumn_penthouse: { bpm: 74, label: "Ebmaj9 · 74 BPM", chords: [[311.13, 392, 466.16, 587.33], [261.63, 311.13, 392, 466.16], [349.23, 415.3, 523.25, 622.25], [233.08, 293.66, 349.23, 415.3]], bass: [155.56, 0, 196, 0, 130.81, 0, 174.61, 0, 174.61, 0, 233.08, 0, 116.54, 0, 174.61, 0] },
+      silk_brush_waltz: { bpm: 84, label: "Fmaj7 · 84 BPM", chords: [[174.61, 220, 261.63, 329.63], [293.66, 349.23, 440, 523.25], [196, 246.94, 293.66, 349.23], [261.63, 329.63, 392, 466.16]], bass: [87.31, 0, 130.81, 0, 146.83, 0, 110, 0, 98, 0, 146.83, 0, 130.81, 0, 110, 0] },
+      lantern_bossa: { bpm: 88, label: "Bbmaj9 · 88 BPM", chords: [[233.08, 293.66, 349.23, 440], [196, 233.08, 293.66, 349.23], [261.63, 311.13, 392, 466.16], [174.61, 220, 261.63, 311.13]], bass: [116.54, 0, 174.61, 0, 98, 0, 146.83, 0, 130.81, 0, 196, 0, 87.31, 0, 130.81, 0] },
+      starlight_upright: { bpm: 75, label: "Em9 · 75 BPM", chords: [[329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 392], [293.66, 369.99, 440, 523.25], [246.94, 293.66, 369.99, 440]], bass: [164.81, 0, 220, 0, 110, 0, 146.83, 0, 146.83, 0, 220, 0, 123.47, 0, 185, 0] },
+      cobblestone_mist: { bpm: 66, label: "Dbmaj9 · 66 BPM", chords: [[277.18, 349.23, 415.3, 523.25], [233.08, 277.18, 349.23, 415.3], [311.13, 369.99, 466.16, 554.37], [207.65, 261.63, 311.13, 369.99]], bass: [138.59, 0, 174.61, 0, 116.54, 0, 155.56, 0, 155.56, 0, 207.65, 0, 103.83, 0, 155.56, 0] },
+      indigo_nocturne: { bpm: 71, label: "Bm9 · 71 BPM", chords: [[246.94, 293.66, 369.99, 440], [329.63, 392, 493.88, 587.33], [220, 277.18, 329.63, 392], [185, 220, 277.18, 329.63]], bass: [123.47, 0, 164.81, 0, 164.81, 0, 220, 0, 110, 0, 164.81, 0, 92.5, 0, 138.59, 0] },
+      amber_saxophone: { bpm: 78, label: "Abmaj9 · 78 BPM", chords: [[207.65, 261.63, 311.13, 392], [349.23, 415.3, 523.25, 622.25], [233.08, 277.18, 349.23, 415.3], [311.13, 392, 466.16, 554.37]], bass: [103.83, 0, 155.56, 0, 174.61, 0, 138.59, 0, 116.54, 0, 155.56, 0, 155.56, 0, 130.81, 0] },
+      solstice_terrace: { bpm: 80, label: "Gmaj9 · 80 BPM", chords: [[196, 246.94, 293.66, 369.99], [329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 392], [293.66, 369.99, 440, 523.25]], bass: [98, 0, 146.83, 0, 164.81, 0, 220, 0, 110, 0, 146.83, 0, 146.83, 0, 220, 0] },
+      moonlit_ferry: { bpm: 69, label: "Cm9 · 69 BPM", chords: [[261.63, 311.13, 392, 466.16], [207.65, 261.63, 311.13, 392], [293.66, 349.23, 415.3, 523.25], [196, 246.94, 293.66, 349.23]], bass: [130.81, 0, 174.61, 0, 103.83, 0, 155.56, 0, 146.83, 0, 207.65, 0, 98, 0, 146.83, 0] },
+      after_hours_suite: { bpm: 65, label: "Dmaj9 · 65 BPM", chords: [[293.66, 369.99, 440, 554.37], [246.94, 293.66, 369.99, 440], [329.63, 392, 493.88, 587.33], [220, 277.18, 329.63, 392]], bass: [146.83, 0, 220, 0, 123.47, 0, 185, 0, 164.81, 0, 220, 0, 110, 0, 164.81, 0] },
+      lofi_tape_study: { bpm: 66, label: "Lofi Tape · 66 BPM", chords: [[220, 261.63, 329.63, 493.88], [174.61, 220, 261.63, 392], [261.63, 329.63, 392, 493.88], [196, 246.94, 293.66, 440]], bass: [110, 0, 164.81, 0, 87.31, 0, 130.81, 0, 130.81, 0, 196, 0, 98, 0, 146.83, 0] },
+      lofi_rain_window: { bpm: 64, label: "Rain Lofi · 64 BPM", chords: [[293.66, 349.23, 440, 523.25], [246.94, 293.66, 369.99, 440], [196, 246.94, 293.66, 392], [261.63, 329.63, 392, 493.88]], bass: [146.83, 0, 0, 146.83, 123.47, 0, 0, 123.47, 98, 0, 0, 98, 130.81, 0, 0, 130.81] },
+      lofi_star_drift: { bpm: 70, label: "Star Drift · 70 BPM", chords: [[261.63, 329.63, 392, 493.88], [329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 440], [174.61, 220, 261.63, 349.23]], bass: [130.81, 0, 196, 0, 164.81, 0, 246.94, 0, 110, 0, 164.81, 0, 87.31, 0, 130.81, 0] },
+      lofi_velvet_chill: { bpm: 62, label: "Chill · 62 BPM", chords: [[196, 246.94, 293.66, 369.99], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [146.83, 220, 261.63, 329.63]], bass: [98, 0, 0, 0, 110, 0, 0, 0, 87.31, 0, 0, 0, 73.42, 0, 0, 0] }
+    };
+
+    const TYPING_LINES = [
+      "Calm focus turns complex work into clean systems.",
+      "Ten levels unlock a new Station Rank and frame.",
+      "Drag the 3D rig with your cursor to inspect every outfit layer."
+    ];
+
+    // Core mutable state declared before any function runs
+    let currentUserKey = null;
+    let state = freshState("GUEST");
+    let previewGear = {};
+    let inspectedUser = null;
+    let undoStack = [];
+    let unreadChat = 0;
+    let lastChatLen = 0;
+    let lastReqLen = 0;
+    let lastFeedTop = null;
+    let activeDmFriend = null;
+    let lastDmSig = "";
+    let lastTypingSent = 0;
+
+    let avaTick = 0;
+    let avaYaw = 0;
+    let orbitOn = false;
+    let activeFilter = "all";
+    let typeCombo = 0;
+    let isDraggingRig = false;
+    let dragStartX = 0;
+    let dragStartYaw = 0;
+
+    let audioCtx = null;
+    let jazzPlaying = false;
+    let masterGain = null;
+    let analyserNode = null;
+    let freqData = null;
+    let rainGain = null;
+    let jazzTimer = null;
+    let jazzStep = 0;
+    let activeJazzKey = "midnight_velvet";
+    let jazzVol = 0.45;
+    let warmOn = true;
+    let rainOn = false;
+    let sleepTo = null;
+
+    let starDens = 12;
+    let stars = [];
+    let shStars = [];
+    let camPx = 0;
+    let camPy = 0;
+
+    let noteMode = "write";
+    let cardIdx = 0;
+    let cardFlip = false;
+
+    let calY = new Date().getFullYear();
+    let calM = new Date().getMonth();
+    let calSel = dateKey();
+
+    let calcBuf = "";
+    let focSec = 1500;
+    let focTot = 1500;
+    let focInt = null;
+    let bqIdx = 0;
+    let bqRev = false;
+
+    let dodRun = false;
+    let dodSc = 0;
+    let px = 340;
+    let haz = [];
+    let dodId = null;
+
+    let tLine = TYPING_LINES[0];
+    let tStart = null;
+    let tMax = 0;
+    let tPrev = 0;
+
+    let mSeq = [];
+    let mIdx = 0;
+    let mAcc = false;
+
+    let pRun = false;
+    let py = 80;
+    let ay = 80;
+    let ball = { x: 340, y: 105, vx: 4, vy: 2.5 };
+    let ps = 0;
+    let as = 0;
+    let pId = null;
+
     function normHandle(h) {
       return String(h || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
     }
@@ -1708,19 +1817,6 @@
         activeNoteId: "n1"
       };
     }
-
-    let currentUserKey = null;
-    let state = freshState("GUEST");
-    let previewGear = {};
-    let inspectedUser = null;
-    let undoStack = [];
-    let unreadChat = 0;
-    let lastChatLen = 0;
-    let lastReqLen = 0;
-    let lastFeedTop = null;
-    let activeDmFriend = null;
-    let lastDmSig = "";
-    let lastTypingSent = 0;
 
     function pushUndo() {
       try {
@@ -2229,15 +2325,6 @@
       }
     }
 
-    let avaTick = 0;
-    let avaYaw = 0;
-    let orbitOn = false;
-    let activeFilter = "all";
-    let typeCombo = 0;
-    let isDraggingRig = false;
-    let dragStartX = 0;
-    let dragStartYaw = 0;
-
     function setYaw(d) {
       avaYaw = ((Number(d) || 0) + 540) % 360 - 180;
       const r = document.getElementById("yawAngleReadout");
@@ -2327,6 +2414,18 @@
       const g = Math.min(255, Math.round(parseInt(c.slice(2, 4), 16) * f));
       const b = Math.min(255, Math.round(parseInt(c.slice(4, 6), 16) * f));
       return `rgb(${r},${g},${b})`;
+    }
+
+    function getAudioLevel() {
+      if (!analyserNode || !jazzPlaying) return 0;
+      analyserNode.getByteFrequencyData(freqData);
+      let s = 0;
+      for (let i = 0; i < 8; i++) s += freqData[i];
+      const v = s / (8 * 255);
+      document.querySelectorAll("#eqBars span").forEach((sp, i) => {
+        sp.style.height = `${Math.max(3, Math.min(13, Math.round(3 + v * 11 * ((i % 2) + 0.6))))}px`;
+      });
+      return v;
     }
 
     function drawAvatarRig(cvs, scale = 1, studio = false) {
@@ -3026,54 +3125,6 @@
         });
     }
 
-    let audioCtx = null;
-    let jazzPlaying = false;
-    let masterGain = null;
-    let analyserNode = null;
-    let freqData = null;
-    let rainGain = null;
-    let jazzTimer = null;
-    let jazzStep = 0;
-    let activeJazzKey = "midnight_velvet";
-    let jazzVol = 0.45;
-    let warmOn = true;
-    let rainOn = false;
-    let sleepTo = null;
-
-    const JAZZ_TRACKS = {
-      midnight_velvet: { bpm: 72, label: "Dm9 · 72 BPM", chords: [[293.66, 349.23, 440, 523.25], [392, 493.88, 587.33, 698.46], [261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392]], bass: [146.83, 0, 174.61, 0, 196, 0, 164.81, 0, 130.81, 0, 164.81, 0, 110, 0, 146.83, 0] },
-      blue_note_rain: { bpm: 68, label: "Fm9 · 68 BPM", chords: [[349.23, 415.3, 523.25, 622.25], [233.08, 277.18, 349.23, 415.3], [311.13, 392, 466.16, 587.33], [207.65, 261.63, 311.13, 392]], bass: [174.61, 0, 207.65, 0, 116.54, 0, 155.56, 0, 155.56, 0, 196, 0, 103.83, 0, 155.56, 0] },
-      harbor_twilight: { bpm: 76, label: "Cmaj9 · 76 BPM", chords: [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [392, 493.88, 587.33, 698.46]], bass: [130.81, 0, 164.81, 0, 110, 0, 146.83, 0, 146.83, 0, 196, 0, 196, 0, 164.81, 0] },
-      espresso_brass: { bpm: 82, label: "Gm9 · 82 BPM", chords: [[196, 233.08, 293.66, 349.23], [261.63, 311.13, 392, 466.16], [349.23, 440, 523.25, 622.25], [233.08, 293.66, 349.23, 440]], bass: [98, 0, 130.81, 0, 130.81, 0, 174.61, 0, 174.61, 0, 146.83, 0, 116.54, 0, 146.83, 0] },
-      orbital_lounge: { bpm: 70, label: "Am9 · 70 BPM", chords: [[220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [329.63, 392, 493.88, 587.33], [174.61, 220, 261.63, 329.63]], bass: [110, 0, 146.83, 0, 146.83, 0, 174.61, 0, 164.81, 0, 220, 0, 87.31, 0, 130.81, 0] },
-      autumn_penthouse: { bpm: 74, label: "Ebmaj9 · 74 BPM", chords: [[311.13, 392, 466.16, 587.33], [261.63, 311.13, 392, 466.16], [349.23, 415.3, 523.25, 622.25], [233.08, 293.66, 349.23, 415.3]], bass: [155.56, 0, 196, 0, 130.81, 0, 174.61, 0, 174.61, 0, 233.08, 0, 116.54, 0, 174.61, 0] },
-      silk_brush_waltz: { bpm: 84, label: "Fmaj7 · 84 BPM", chords: [[174.61, 220, 261.63, 329.63], [293.66, 349.23, 440, 523.25], [196, 246.94, 293.66, 349.23], [261.63, 329.63, 392, 466.16]], bass: [87.31, 0, 130.81, 0, 146.83, 0, 110, 0, 98, 0, 146.83, 0, 130.81, 0, 110, 0] },
-      lantern_bossa: { bpm: 88, label: "Bbmaj9 · 88 BPM", chords: [[233.08, 293.66, 349.23, 440], [196, 233.08, 293.66, 349.23], [261.63, 311.13, 392, 466.16], [174.61, 220, 261.63, 311.13]], bass: [116.54, 0, 174.61, 0, 98, 0, 146.83, 0, 130.81, 0, 196, 0, 87.31, 0, 130.81, 0] },
-      starlight_upright: { bpm: 75, label: "Em9 · 75 BPM", chords: [[329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 392], [293.66, 369.99, 440, 523.25], [246.94, 293.66, 369.99, 440]], bass: [164.81, 0, 220, 0, 110, 0, 146.83, 0, 146.83, 0, 220, 0, 123.47, 0, 185, 0] },
-      cobblestone_mist: { bpm: 66, label: "Dbmaj9 · 66 BPM", chords: [[277.18, 349.23, 415.3, 523.25], [233.08, 277.18, 349.23, 415.3], [311.13, 369.99, 466.16, 554.37], [207.65, 261.63, 311.13, 369.99]], bass: [138.59, 0, 174.61, 0, 116.54, 0, 155.56, 0, 155.56, 0, 207.65, 0, 103.83, 0, 155.56, 0] },
-      indigo_nocturne: { bpm: 71, label: "Bm9 · 71 BPM", chords: [[246.94, 293.66, 369.99, 440], [329.63, 392, 493.88, 587.33], [220, 277.18, 329.63, 392], [185, 220, 277.18, 329.63]], bass: [123.47, 0, 164.81, 0, 164.81, 0, 220, 0, 110, 0, 164.81, 0, 92.5, 0, 138.59, 0] },
-      amber_saxophone: { bpm: 78, label: "Abmaj9 · 78 BPM", chords: [[207.65, 261.63, 311.13, 392], [349.23, 415.3, 523.25, 622.25], [233.08, 277.18, 349.23, 415.3], [311.13, 392, 466.16, 554.37]], bass: [103.83, 0, 155.56, 0, 174.61, 0, 138.59, 0, 116.54, 0, 155.56, 0, 155.56, 0, 130.81, 0] },
-      solstice_terrace: { bpm: 80, label: "Gmaj9 · 80 BPM", chords: [[196, 246.94, 293.66, 369.99], [329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 392], [293.66, 369.99, 440, 523.25]], bass: [98, 0, 146.83, 0, 164.81, 0, 220, 0, 110, 0, 146.83, 0, 146.83, 0, 220, 0] },
-      moonlit_ferry: { bpm: 69, label: "Cm9 · 69 BPM", chords: [[261.63, 311.13, 392, 466.16], [207.65, 261.63, 311.13, 392], [293.66, 349.23, 415.3, 523.25], [196, 246.94, 293.66, 349.23]], bass: [130.81, 0, 174.61, 0, 103.83, 0, 155.56, 0, 146.83, 0, 207.65, 0, 98, 0, 146.83, 0] },
-      after_hours_suite: { bpm: 65, label: "Dmaj9 · 65 BPM", chords: [[293.66, 369.99, 440, 554.37], [246.94, 293.66, 369.99, 440], [329.63, 392, 493.88, 587.33], [220, 277.18, 329.63, 392]], bass: [146.83, 0, 220, 0, 123.47, 0, 185, 0, 164.81, 0, 220, 0, 110, 0, 164.81, 0] },
-      lofi_tape_study: { bpm: 66, label: "Lofi Tape · 66 BPM", chords: [[220, 261.63, 329.63, 493.88], [174.61, 220, 261.63, 392], [261.63, 329.63, 392, 493.88], [196, 246.94, 293.66, 440]], bass: [110, 0, 164.81, 0, 87.31, 0, 130.81, 0, 130.81, 0, 196, 0, 98, 0, 146.83, 0] },
-      lofi_rain_window: { bpm: 64, label: "Rain Lofi · 64 BPM", chords: [[293.66, 349.23, 440, 523.25], [246.94, 293.66, 369.99, 440], [196, 246.94, 293.66, 392], [261.63, 329.63, 392, 493.88]], bass: [146.83, 0, 0, 146.83, 123.47, 0, 0, 123.47, 98, 0, 0, 98, 130.81, 0, 0, 130.81] },
-      lofi_star_drift: { bpm: 70, label: "Star Drift · 70 BPM", chords: [[261.63, 329.63, 392, 493.88], [329.63, 392, 493.88, 587.33], [220, 261.63, 329.63, 440], [174.61, 220, 261.63, 349.23]], bass: [130.81, 0, 196, 0, 164.81, 0, 246.94, 0, 110, 0, 164.81, 0, 87.31, 0, 130.81, 0] },
-      lofi_velvet_chill: { bpm: 62, label: "Chill · 62 BPM", chords: [[196, 246.94, 293.66, 369.99], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [146.83, 220, 261.63, 329.63]], bass: [98, 0, 0, 0, 110, 0, 0, 0, 87.31, 0, 0, 0, 73.42, 0, 0, 0] }
-    };
-
-    function getAudioLevel() {
-      if (!analyserNode || !jazzPlaying) return 0;
-      analyserNode.getByteFrequencyData(freqData);
-      let s = 0;
-      for (let i = 0; i < 8; i++) s += freqData[i];
-      const v = s / (8 * 255);
-      document.querySelectorAll("#eqBars span").forEach((sp, i) => {
-        sp.style.height = `${Math.max(3, Math.min(13, Math.round(3 + v * 11 * ((i % 2) + 0.6))))}px`;
-      });
-      return v;
-    }
-
     function ensureAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
@@ -3235,11 +3286,6 @@
     // Restored Shooting Star & Parallax Constellation Sky
     const sCvs = document.getElementById("starfieldCanvas");
     const sCtx = sCvs.getContext("2d");
-    let starDens = 12;
-    let stars = [];
-    let shStars = [];
-    let camPx = 0;
-    let camPy = 0;
 
     function resStar() {
       sCvs.width = window.innerWidth;
@@ -3370,10 +3416,6 @@
         lbl.textContent = "Offline";
       }
     }
-
-    let noteMode = "write";
-    let cardIdx = 0;
-    let cardFlip = false;
 
     function setNotepadSubMode(m) {
       noteMode = m;
@@ -3564,10 +3606,6 @@
       renderCard();
       alert(add ? `Added ${add} card(s).` : "No Term :: Definition lines found.");
     }
-
-    let calY = new Date().getFullYear();
-    let calM = new Date().getMonth();
-    let calSel = dateKey();
 
     function shiftCalendarMonth(d) {
       calM += d;
@@ -3762,8 +3800,6 @@
       if (FIREBASE_DB_URL) await cloudPut("chat", ms);
     }
 
-    let calcBuf = "";
-
     function calcAppend(k) {
       calcBuf += k;
       document.getElementById("calcVal").textContent = calcBuf || "0";
@@ -3794,12 +3830,6 @@
         calcBuf = "";
       }
     }
-
-    let focSec = 1500;
-    let focTot = 1500;
-    let focInt = null;
-    let bqIdx = 0;
-    let bqRev = false;
 
     function setFocusDuration(m) {
       if (focInt) {
@@ -3885,11 +3915,6 @@
       if (m === "type") renderType();
     }
 
-    let dodRun = false;
-    let dodSc = 0;
-    let px = 340;
-    let haz = [];
-    let dodId = null;
     const aCvs = document.getElementById("arcadeCanvas");
     const aCtx = aCvs.getContext("2d");
 
@@ -3935,16 +3960,6 @@
       }
       dodId = requestAnimationFrame(dodLoop);
     }
-
-    const LINES = [
-      "Calm focus turns complex work into clean systems.",
-      "Ten levels unlock a new Station Rank and frame.",
-      "Drag the 3D rig with your cursor to inspect every outfit layer."
-    ];
-    let tLine = LINES[0];
-    let tStart = null;
-    let tMax = 0;
-    let tPrev = 0;
 
     function updateGhost() {
       const m = document.getElementById("ghostPaceMarker");
@@ -4009,7 +4024,7 @@
     }
 
     function nextTypingPrompt() {
-      tLine = LINES[Math.floor(Math.random() * LINES.length)];
+      tLine = TYPING_LINES[Math.floor(Math.random() * TYPING_LINES.length)];
       document.getElementById("typeSprintInput").value = "";
       tStart = null;
       typeCombo = 0;
@@ -4018,10 +4033,6 @@
       document.getElementById("typeWpmVal").textContent = "0";
       renderType();
     }
-
-    let mSeq = [];
-    let mIdx = 0;
-    let mAcc = false;
 
     function startMemoryGame() {
       mSeq = [];
@@ -4060,13 +4071,6 @@
       }
     }
 
-    let pRun = false;
-    let py = 80;
-    let ay = 80;
-    let ball = { x: 340, y: 105, vx: 4, vy: 2.5 };
-    let ps = 0;
-    let as = 0;
-    let pId = null;
     const pCvs = document.getElementById("pongCanvas");
     const pCtx = pCvs.getContext("2d");
 
